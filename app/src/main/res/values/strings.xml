@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Omnishare</string>
+    <string name="app_tagline">UNIVERSAL AIR-GAPPED FILE SHARING // CONTINUOUS QR LOOP</string>
+    <string name="nav_send">SEND</string>
+    <string name="nav_receive">RECEIVE</string>
+    <string name="nav_lab">DEMO LAB</string>
+    <string name="nav_history">HISTORY</string>
+    <string name="channel_optical">OPTICAL QR</string>
+    <string name="channel_acoustic">ACOUSTIC FSK</string>
+    <string name="channel_virtual">VIRTUAL LOOP</string>
+    <string name="action_start_stream">RESUME CONTINUOUS QR LOOP</string>
+    <string name="action_stop_stream">PAUSE QR LOOP</string>
+    <string name="action_pick_file">+ SHARE ANY FILE</string>
+    <string name="action_compose_text">COMPOSE PAYLOAD</string>
+    <string name="action_load_sample">DIAGNOSTIC PRESET</string>
+    <string name="action_run_benchmark">RUN MONTE CARLO BENCHMARK</string>
+    <string name="action_clear_history">PURGE LEDGER</string>
+    <string name="status_airgapped">ZERO-RF AIR-GAPPED</string>
+    <string name="encryption_label">AES-256-GCM + PBKDF2 (100K SHA-256)</string>
+</resources>
