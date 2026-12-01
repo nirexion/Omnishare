@@ -46,6 +46,7 @@ import com.example.protocol.AdaptiveLinkController
 import com.example.protocol.ChunkSolveState
 import com.example.protocol.OpticalMatrixFrame
 import com.example.ui.theme.AcousticAmber
+import com.example.ui.theme.EditorialCardTitleStyle
 import com.example.ui.theme.LiquidGlassFillBottom
 import com.example.ui.theme.LiquidGlassFillTop
 import com.example.ui.theme.LiquidGlassHighlight
@@ -55,6 +56,8 @@ import com.example.ui.theme.LiquidGlassSpecularTop
 import com.example.ui.theme.MatrixEmerald
 import com.example.ui.theme.ObsidianVoid
 import com.example.ui.theme.OpticalCyan
+import com.example.ui.theme.OutfitFamily
+import com.example.ui.theme.PremiumMetricValueStyle
 import com.example.ui.theme.SignalCrimson
 import com.example.ui.theme.TelemetryBorder
 import com.example.ui.theme.TelemetryTextMuted
@@ -309,7 +312,7 @@ fun OpticalQrMatrixCanvas(
                     )
                 }
                 Text(
-                    text = "LOOPING #${frameSequenceNumber}",
+                    text = "Looping #$frameSequenceNumber",
                     style = MaterialTheme.typography.labelSmall,
                     color = MatrixEmerald
                 )
@@ -320,11 +323,6 @@ fun OpticalQrMatrixCanvas(
 
 /**
  * Live Hill-Climbing PID Sweet-Spot Frame-Rate Gauge Canvas.
- * Visualizes:
- * - Sub-Optimal Zone (4..12 FPS)
- * - Optimal Sweet-Spot Zone (green/cyan glowing target band around sweetSpotFps)
- * - Camera Buffer Saturation Zone (23..28 FPS)
- * - Current Animated QR FPS marker vs Receiver Processed FPS marker
  */
 @Composable
 fun SweetSpotFpsGaugeCanvas(
@@ -356,15 +354,15 @@ fun SweetSpotFpsGaugeCanvas(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "SWEET SPOT LOCK: $sweetSpotFps FPS",
-                    style = MaterialTheme.typography.labelMedium,
+                    text = "Sweet Spot Lock: $sweetSpotFps fps",
+                    style = MaterialTheme.typography.labelLarge,
                     color = MatrixEmerald,
                     fontWeight = FontWeight.Bold
                 )
-                StatusPillBadge("$sweetSpotConfidencePercent% LOCK", OpticalCyan)
+                StatusPillBadge("$sweetSpotConfidencePercent% Lock", OpticalCyan)
             }
             Text(
-                text = "RX PROCESSED: ${"%.1f".format(rxProcessedFps)} FPS",
+                text = "RX Processed: ${"%.1f".format(rxProcessedFps)} fps",
                 style = MaterialTheme.typography.labelSmall,
                 color = OpticalCyan
             )
@@ -389,7 +387,6 @@ fun SweetSpotFpsGaugeCanvas(
             val trackTop = h * 0.30f
             val trackHeight = h * 0.40f
 
-            // Background spectrum track: Under-utilized (Cyan) -> Sweet Spot (Emerald) -> Buffer Saturation (Crimson)
             drawRoundRect(
                 brush = Brush.horizontalGradient(
                     colors = listOf(
@@ -404,7 +401,6 @@ fun SweetSpotFpsGaugeCanvas(
                 cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
             )
 
-            // Highlighted Sweet Spot Target Zone Band (+/- 2 FPS around sweetSpotFps)
             val sweetLeft = fpsToX((sweetSpotFps - 2).toFloat())
             val sweetRight = fpsToX((sweetSpotFps + 2).toFloat())
             drawRoundRect(
@@ -421,7 +417,6 @@ fun SweetSpotFpsGaugeCanvas(
                 style = Stroke(width = 1.4.dp.toPx())
             )
 
-            // Current QR Generator FPS Needle
             val currentX = fpsToX(currentFps.toFloat())
             drawCircle(
                 color = OpticalCyan,
@@ -435,18 +430,17 @@ fun SweetSpotFpsGaugeCanvas(
             )
         }
 
-        // PID Controller Telemetry Readout Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "PID P:${"%+.2f".format(pidP)}  I:${"%+.2f".format(pidI)}  D:${"%+.2f".format(pidD)}",
+                text = "PID  P:${"%+.2f".format(pidP)}  I:${"%+.2f".format(pidI)}  D:${"%+.2f".format(pidD)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = VirtualViolet
             )
             Text(
-                text = "QR SPEED: $currentFps FPS (4..28 FPS RANGE)",
+                text = "QR Speed: $currentFps fps (4–28 fps range)",
                 style = MaterialTheme.typography.labelSmall,
                 color = TelemetryTextSecondary
             )
@@ -455,10 +449,7 @@ fun SweetSpotFpsGaugeCanvas(
 }
 
 /**
- * Chart.js-Style Real-Time Telemetry Dashboard for the Receiver Engine:
- * 1. Smooth Cubic-Bézier Live FPS Area Line Chart
- * 2. Unique vs. Duplicate vs. CRC-Fault Doughnut Chart with center ratio readout
- * 3. Multi-Stage Segmented Peeling Decoder Progress Bar (Direct Degree-1 + Ripple Cascade + Pending)
+ * Chart.js-Style Real-Time Telemetry Dashboard for the Receiver Engine.
  */
 @Composable
 fun ReceiverChartTelemetryDashboard(
@@ -487,18 +478,18 @@ fun ReceiverChartTelemetryDashboard(
         ) {
             Column {
                 Text(
-                    text = "REAL-TIME RECEIVER TELEMETRY DASHBOARD",
-                    style = MaterialTheme.typography.titleSmall,
+                    text = "Real-Time Receiver Telemetry",
+                    style = EditorialCardTitleStyle,
                     color = TelemetryTextPrimary
                 )
                 Text(
                     text = "Live FPS Spline • Unique vs. Duplicate Ratio • Peeling Progress",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = TelemetryTextSecondary
                 )
             }
             StatusPillBadge(
-                text = "${"%.1f".format(currentFps)} FPS",
+                text = "${"%.1f".format(currentFps)} fps",
                 color = OpticalCyan
             )
         }
@@ -525,13 +516,13 @@ fun ReceiverChartTelemetryDashboard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "CAPTURE FPS",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "Capture FPS",
+                            style = MaterialTheme.typography.labelMedium,
                             color = OpticalCyan
                         )
                         val peakFps = (fpsHistory.maxOrNull() ?: currentFps).coerceAtLeast(1f)
                         Text(
-                            text = "PK ${"%.0f".format(peakFps)}",
+                            text = "Peak ${"%.0f".format(peakFps)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = TelemetryTextMuted
                         )
@@ -670,12 +661,12 @@ private fun UniqueVsDuplicateDoughnutChart(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "UNIQUE VS DUP",
-                style = MaterialTheme.typography.labelSmall,
+                text = "Unique vs. Dup",
+                style = MaterialTheme.typography.labelMedium,
                 color = MatrixEmerald
             )
             Text(
-                text = "${"%.0f".format(uniqueRatio * 100f)}% UNQ",
+                text = "${"%.0f".format(uniqueRatio * 100f)}% Unq",
                 style = MaterialTheme.typography.labelSmall,
                 color = TelemetryTextSecondary
             )
@@ -748,7 +739,7 @@ private fun UniqueVsDuplicateDoughnutChart(
                     }
                 }
                 Text(
-                    text = "${uniqueCount}/${total}",
+                    text = "$uniqueCount/$total",
                     style = MaterialTheme.typography.labelSmall,
                     color = TelemetryTextPrimary,
                     fontWeight = FontWeight.Bold
@@ -759,8 +750,8 @@ private fun UniqueVsDuplicateDoughnutChart(
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier.padding(start = 6.dp)
             ) {
-                LegendDot("UNQ $uniqueCount", MatrixEmerald)
-                LegendDot("DUP $duplicateCount", AcousticAmber)
+                LegendDot("Unq $uniqueCount", MatrixEmerald)
+                LegendDot("Dup $duplicateCount", AcousticAmber)
                 LegendDot("CRC $corruptCount", SignalCrimson)
             }
         }
@@ -795,13 +786,13 @@ private fun PeelingDecoderSegmentedProgressBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "PEELING DECODER PROGRESS (${directSolved + rippleSolved}/$totalChunks CHUNKS)",
-                style = MaterialTheme.typography.labelSmall,
+                text = "Peeling Decoder Progress (${directSolved + rippleSolved}/$totalChunks Chunks)",
+                style = MaterialTheme.typography.labelMedium,
                 color = TelemetryTextPrimary
             )
             Text(
                 text = "${"%.0f".format(solveFraction * 100f)}% • ε +${"%.1f".format(overheadPercent)}%",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MatrixEmerald,
                 fontWeight = FontWeight.Bold
             )
@@ -861,9 +852,9 @@ private fun PeelingDecoderSegmentedProgressBar(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            LegendDot("DEG-1 DIRECT ($directSolved)", OpticalCyan)
-            LegendDot("RIPPLE CASCADE ($rippleSolved)", MatrixEmerald)
-            LegendDot("PENDING GRAPH ($pendingEquations)", AcousticAmber)
+            LegendDot("Deg-1 Direct ($directSolved)", OpticalCyan)
+            LegendDot("Ripple Cascade ($rippleSolved)", MatrixEmerald)
+            LegendDot("Pending Graph ($pendingEquations)", AcousticAmber)
         }
     }
 }
@@ -888,12 +879,12 @@ fun AcousticOscilloscopeCanvas(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "16-MFSK SPECTRUM & OSCILLOSCOPE",
-                style = MaterialTheme.typography.labelMedium,
+                text = "16-MFSK Spectrum & Oscilloscope",
+                style = EditorialCardTitleStyle,
                 color = accentColor
             )
-            val carrierText = snapshot?.let { "${it.activeCarrierHz} Hz | ${"%.1f".format(it.peakDb)} dBFS" }
-                ?: "STANDBY"
+            val carrierText = snapshot?.let { "${it.activeCarrierHz} Hz • ${"%.1f".format(it.peakDb)} dBFS" }
+                ?: "Standby"
             Text(
                 text = carrierText,
                 style = MaterialTheme.typography.labelSmall,
@@ -980,15 +971,15 @@ fun ChunkPeelingMatrixCanvas(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "PEELING CHUNK LATTICE (K=${chunkStates.size})",
-                style = MaterialTheme.typography.labelMedium,
+                text = "Peeling Chunk Lattice (K=${chunkStates.size})",
+                style = EditorialCardTitleStyle,
                 color = TelemetryTextPrimary
             )
             val solved = chunkStates.count {
                 it == ChunkSolveState.SOLVED_DIRECT || it == ChunkSolveState.SOLVED_RIPPLE
             }
             Text(
-                text = "$solved / ${chunkStates.size} SOLVED",
+                text = "$solved / ${chunkStates.size} Solved",
                 style = MaterialTheme.typography.labelMedium,
                 color = MatrixEmerald
             )
@@ -1039,10 +1030,10 @@ fun ChunkPeelingMatrixCanvas(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            LegendDot("UNRESOLVED", TelemetryBorder)
-            LegendDot("PENDING XOR", AcousticAmber)
-            LegendDot("DEG-1 DIRECT", OpticalCyan)
-            LegendDot("RIPPLE SOLVE", MatrixEmerald)
+            LegendDot("Unresolved", TelemetryBorder)
+            LegendDot("Pending XOR", AcousticAmber)
+            LegendDot("Deg-1 Direct", OpticalCyan)
+            LegendDot("Ripple Solve", MatrixEmerald)
         }
     }
 }
@@ -1074,7 +1065,7 @@ fun SolitonDegreeHistogramCard(
     histogram: List<Int>,
     modifier: Modifier = Modifier
 ) {
-    val labels = listOf("d=1", "d=2", "d=3", "d=4", "d=5-8", "d=9+")
+    val labels = listOf("d=1", "d=2", "d=3", "d=4", "d=5–8", "d=9+")
     val maxVal = (histogram.maxOrNull() ?: 1).coerceAtLeast(1)
 
     LiquidGlassCard(
@@ -1084,15 +1075,16 @@ fun SolitonDegreeHistogramCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "ROBUST SOLITON DEGREE DISTRIBUTION",
-                style = MaterialTheme.typography.labelMedium,
+                text = "Robust Soliton Degree Distribution",
+                style = EditorialCardTitleStyle,
                 color = TelemetryTextPrimary
             )
             Text(
-                text = "Σ=${histogram.sum()} SYMBOLS",
+                text = "Σ=${histogram.sum()} Symbols",
                 style = MaterialTheme.typography.labelSmall,
                 color = OpticalCyan
             )
@@ -1162,15 +1154,16 @@ fun LabConvergenceCurveCanvas(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "PEELING CONVERGENCE S-CURVE (SOLVE % VS PACKETS)",
-                style = MaterialTheme.typography.labelMedium,
+                text = "Peeling Convergence S-Curve",
+                style = EditorialCardTitleStyle,
                 color = OpticalCyan
             )
             Text(
-                text = "K=$sourceChunksK CHUNKS",
+                text = "K=$sourceChunksK Chunks",
                 style = MaterialTheme.typography.labelSmall,
                 color = MatrixEmerald
             )
@@ -1246,11 +1239,12 @@ fun TelemetryStatTile(
             .clip(shape)
             .background(ObsidianVoid.copy(alpha = 0.58f))
             .border(1.dp, borderBrush, shape)
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .padding(horizontal = 9.dp, vertical = 6.dp)
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
+            fontFamily = OutfitFamily,
             color = TelemetryTextMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1258,8 +1252,7 @@ fun TelemetryStatTile(
         Spacer(modifier = Modifier.height(1.dp))
         Text(
             text = value,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
+            style = PremiumMetricValueStyle,
             color = accentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1285,9 +1278,11 @@ fun StatusPillBadge(
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
+            fontFamily = OutfitFamily,
+            fontWeight = FontWeight.SemiBold,
             color = color,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
 }

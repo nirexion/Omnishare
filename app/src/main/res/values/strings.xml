@@ -1,20 +1,20 @@
 <resources>
     <string name="app_name">Omnishare</string>
-    <string name="app_tagline">UNIVERSAL AIR-GAPPED FILE SHARING // CONTINUOUS QR LOOP</string>
-    <string name="nav_send">SEND</string>
-    <string name="nav_receive">RECEIVE</string>
-    <string name="nav_lab">DEMO LAB</string>
-    <string name="nav_history">HISTORY</string>
-    <string name="channel_optical">OPTICAL QR</string>
-    <string name="channel_acoustic">ACOUSTIC FSK</string>
-    <string name="channel_virtual">VIRTUAL LOOP</string>
-    <string name="action_start_stream">RESUME CONTINUOUS QR LOOP</string>
-    <string name="action_stop_stream">PAUSE QR LOOP</string>
-    <string name="action_pick_file">+ SHARE ANY FILE</string>
-    <string name="action_compose_text">COMPOSE PAYLOAD</string>
-    <string name="action_load_sample">DIAGNOSTIC PRESET</string>
-    <string name="action_run_benchmark">RUN MONTE CARLO BENCHMARK</string>
-    <string name="action_clear_history">PURGE LEDGER</string>
-    <string name="status_airgapped">ZERO-RF AIR-GAPPED</string>
+    <string name="app_tagline">Air-Gapped Optical &amp; Acoustic Fountain Studio</string>
+    <string name="nav_send">Transmit</string>
+    <string name="nav_receive">Receive</string>
+    <string name="nav_lab">Protocol Lab</string>
+    <string name="nav_history">Ledger</string>
+    <string name="channel_optical">Optical QR</string>
+    <string name="channel_acoustic">Acoustic FSK</string>
+    <string name="channel_virtual">Virtual Loop</string>
+    <string name="action_start_stream">Resume Continuous QR Loop</string>
+    <string name="action_stop_stream">Pause QR Loop</string>
+    <string name="action_pick_file">+ Share Any File</string>
+    <string name="action_compose_text">Compose Payload</string>
+    <string name="action_load_sample">Diagnostic Preset</string>
+    <string name="action_run_benchmark">Run Monte Carlo Benchmark</string>
+    <string name="action_clear_history">Purge Ledger</string>
+    <string name="status_airgapped">Zero-RF Air-Gapped</string>
     <string name="encryption_label">AES-256-GCM + PBKDF2 (100K SHA-256)</string>
 </resources>

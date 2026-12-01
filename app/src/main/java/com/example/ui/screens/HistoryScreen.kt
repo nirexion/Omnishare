@@ -50,7 +50,10 @@ import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.StatusPillBadge
 import com.example.ui.components.TelemetryStatTile
 import com.example.ui.theme.AcousticAmber
+import com.example.ui.theme.EditorialCardTitleStyle
+import com.example.ui.theme.EditorialHeroTitleStyle
 import com.example.ui.theme.MatrixEmerald
+import com.example.ui.theme.MonoDigestTextStyle
 import com.example.ui.theme.ObsidianCard
 import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.ObsidianVoid
@@ -127,13 +130,13 @@ fun HistoryScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "LOCAL FORENSIC TRANSFER LEDGER",
-                                        style = MaterialTheme.typography.titleSmall,
+                                        text = "Local Forensic Transfer Ledger",
+                                        style = EditorialCardTitleStyle,
                                         color = TelemetryTextPrimary
                                     )
                                     Text(
                                         text = "On-Device Room SQLite • Cached Payloads & SHA-256 Audits",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = TelemetryTextSecondary
                                     )
                                 }
@@ -153,8 +156,8 @@ fun HistoryScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "PURGE",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        text = "Purge",
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = SignalCrimson
                                     )
                                 }
@@ -215,8 +218,8 @@ fun HistoryScreen(
                                 modifier = Modifier.size(32.dp)
                             )
                             Text(
-                                text = "NO MATCHING TRANSFER RECORDS",
-                                style = MaterialTheme.typography.titleSmall,
+                                text = "No Matching Transfer Records",
+                                style = EditorialCardTitleStyle,
                                 color = TelemetryTextPrimary
                             )
                             Text(
@@ -279,14 +282,14 @@ fun HistoryScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = record.fileName,
-                                        style = MaterialTheme.typography.titleSmall,
+                                        style = EditorialCardTitleStyle,
                                         color = TelemetryTextPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "SHA-256: ${record.sha256.take(24)}... • #${record.transferId.toString(16).uppercase()}",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MonoDigestTextStyle,
                                         color = TelemetryTextSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -309,19 +312,19 @@ fun HistoryScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 TelemetryStatTile(
-                                    label = "PAYLOAD SIZE",
+                                    label = "Payload Size",
                                     value = "${record.sizeBytes} B (K=${record.totalChunks})",
                                     accentColor = TelemetryTextPrimary,
                                     modifier = Modifier.weight(1f)
                                 )
                                 TelemetryStatTile(
-                                    label = "OVERHEAD (ε)",
+                                    label = "Overhead (ε)",
                                     value = "+${"%.1f".format(record.overheadPercent)}%",
                                     accentColor = MatrixEmerald,
                                     modifier = Modifier.weight(1f)
                                 )
                                 TelemetryStatTile(
-                                    label = "SPEED",
+                                    label = "Speed",
                                     value = "${"%.1f".format(record.throughputBytesPerSec / 1024f)} KB/s",
                                     accentColor = OpticalCyan,
                                     modifier = Modifier.weight(1f)
@@ -345,12 +348,12 @@ fun HistoryScreen(
                 Column {
                     Text(
                         text = selected.fileName,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = EditorialHeroTitleStyle,
                         color = OpticalCyan
                     )
                     Text(
-                        text = "TRANSFER #${selected.transferId.toString(16).uppercase()} • ${selected.channel}",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "Transfer #${selected.transferId.toString(16).uppercase()} • ${selected.channel}",
+                        style = MaterialTheme.typography.bodySmall,
                         color = TelemetryTextSecondary
                     )
                 }
@@ -358,12 +361,12 @@ fun HistoryScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "CANONICAL SHA-256:\n${selected.sha256}",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "Canonical SHA-256:\n${selected.sha256}",
+                        style = MonoDigestTextStyle,
                         color = MatrixEmerald
                     )
                     Text(
-                        text = "FOUNTAIN PARAMS: Chunk=${selected.chunkSize}B | K=${selected.totalChunks} | Gen=${selected.generationSize} | Packets=${selected.packetsProcessed} | Overhead=+${"%.1f".format(selected.overheadPercent)}%",
+                        text = "Fountain Params: Chunk=${selected.chunkSize}B • K=${selected.totalChunks} • Gen=${selected.generationSize} • Packets=${selected.packetsProcessed} • Overhead=+${"%.1f".format(selected.overheadPercent)}%",
                         style = MaterialTheme.typography.bodySmall,
                         color = TelemetryTextSecondary
                     )
@@ -397,12 +400,19 @@ fun HistoryScreen(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("LOAD IN QR LOOP")
+                    Text(
+                        text = "Load in QR Loop",
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.selectHistoryRecord(null) }) {
-                    Text("CLOSE", color = TelemetryTextSecondary)
+                    Text(
+                        text = "Close",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = TelemetryTextSecondary
+                    )
                 }
             }
         )

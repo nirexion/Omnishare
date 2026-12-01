@@ -44,10 +44,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 enum class LumenTab(val route: String, val label: String) {
-    SEND("send_mode", "SEND"),
-    RECEIVE("receive_mode", "RECEIVE"),
-    LAB("demo_lab", "DEMO LAB"),
-    HISTORY("history_ledger", "HISTORY")
+    SEND("send_mode", "Transmit"),
+    RECEIVE("receive_mode", "Receive"),
+    LAB("demo_lab", "Protocol Lab"),
+    HISTORY("history_ledger", "Ledger")
 }
 
 data class TelemetryLogEntry(

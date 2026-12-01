@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -72,7 +73,9 @@ import com.example.ui.components.SolitonDegreeHistogramCard
 import com.example.ui.components.StatusPillBadge
 import com.example.ui.components.TelemetryStatTile
 import com.example.ui.theme.AcousticAmber
+import com.example.ui.theme.EditorialCardTitleStyle
 import com.example.ui.theme.MatrixEmerald
+import com.example.ui.theme.MonoDigestTextStyle
 import com.example.ui.theme.ObsidianVoid
 import com.example.ui.theme.OpticalCyan
 import com.example.ui.theme.SignalCrimson
@@ -170,8 +173,8 @@ fun ReceiveModeScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = state.rxManifest?.name ?: "RECEIVER PEELING DECODER ENGINE",
-                                    style = MaterialTheme.typography.titleSmall,
+                                    text = state.rxManifest?.name ?: "Receiver Peeling Decoder Engine",
+                                    style = EditorialCardTitleStyle,
                                     color = if (state.rxManifest != null) OpticalCyan else TelemetryTextPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -182,7 +185,7 @@ fun ReceiveModeScreen(
                                 } ?: "Simplex Belief-Propagation • Out-of-Order Ripple Recovery"
                                 Text(
                                     text = sub,
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = TelemetryTextSecondary
                                 )
                             }
@@ -200,8 +203,8 @@ fun ReceiveModeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "RESET",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "Reset",
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = TelemetryTextSecondary
                                 )
                             }
@@ -245,8 +248,8 @@ fun ReceiveModeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = if (state.isCameraScannerActive) "STOP CAMERA" else "OPTICAL SCAN",
-                                    style = MaterialTheme.typography.labelMedium
+                                    text = if (state.isCameraScannerActive) "Stop Camera" else "Optical Scan",
+                                    style = MaterialTheme.typography.labelLarge
                                 )
                             }
 
@@ -283,8 +286,8 @@ fun ReceiveModeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = if (state.isAcousticListenerActive) "STOP MIC" else "ACOUSTIC MIC",
-                                    style = MaterialTheme.typography.labelMedium
+                                    text = if (state.isAcousticListenerActive) "Stop Mic" else "Acoustic Mic",
+                                    style = MaterialTheme.typography.labelLarge
                                 )
                             }
                         }
@@ -325,19 +328,19 @@ fun ReceiveModeScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             TelemetryStatTile(
-                                label = "SCANNED FRAMES",
+                                label = "Scanned Frames",
                                 value = "${state.rxTotalFramesScanned} pkts",
                                 accentColor = OpticalCyan,
                                 modifier = Modifier.weight(1f)
                             )
                             TelemetryStatTile(
-                                label = "RIPPLE CASCADES",
+                                label = "Ripple Cascades",
                                 value = "${state.rxRippleCascades} cascades",
                                 accentColor = MatrixEmerald,
                                 modifier = Modifier.weight(1f)
                             )
                             TelemetryStatTile(
-                                label = "LAST CRC32",
+                                label = "Last CRC32",
                                 value = state.rxLastCrcHex,
                                 accentColor = AcousticAmber,
                                 modifier = Modifier.weight(1f)
@@ -371,8 +374,8 @@ fun ReceiveModeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = "BURST +10 DROPLETS",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    text = "Burst +10 Droplets",
+                                    style = MaterialTheme.typography.labelLarge,
                                     color = MatrixEmerald
                                 )
                             }
@@ -398,8 +401,8 @@ fun ReceiveModeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "CRC FAULT",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "CRC Fault",
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = SignalCrimson
                                 )
                             }
@@ -426,8 +429,8 @@ fun ReceiveModeScreen(
                                     tint = AcousticAmber
                                 )
                                 Text(
-                                    text = "AES-256-GCM AUTHENTICATED DECRYPTION REQUIRED",
-                                    style = MaterialTheme.typography.titleSmall,
+                                    text = "AES-256-GCM Authenticated Decryption Required",
+                                    style = EditorialCardTitleStyle,
                                     color = AcousticAmber
                                 )
                             }
@@ -463,7 +466,10 @@ fun ReceiveModeScreen(
                                     .height(48.dp)
                                     .testTag("rx_decrypt_submit_button")
                             ) {
-                                Text("DECRYPT & VERIFY SHA-256")
+                                Text(
+                                    text = "Decrypt & Verify SHA-256",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
                             }
                         }
                     }
@@ -496,19 +502,19 @@ fun ReceiveModeScreen(
                                     )
                                     Column {
                                         Text(
-                                            text = "RECONSTRUCTED: ${state.rxRecoveredFileName}",
-                                            style = MaterialTheme.typography.titleSmall,
+                                            text = "Reconstructed: ${state.rxRecoveredFileName}",
+                                            style = EditorialCardTitleStyle,
                                             color = MatrixEmerald,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = if (state.rxSha256Verified) {
-                                                "CANONICAL SHA-256 DIGEST VERIFIED BIT-EXACT"
+                                                "Canonical SHA-256 Digest Verified Bit-Exact"
                                             } else {
-                                                "SHA-256 DIGEST MISMATCH"
+                                                "SHA-256 Digest Mismatch"
                                             },
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = TelemetryTextSecondary
                                         )
                                     }
@@ -520,8 +526,8 @@ fun ReceiveModeScreen(
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
                                         Text(
-                                            text = if (showHexView) "TEXT" else "HEX",
-                                            style = MaterialTheme.typography.labelSmall,
+                                            text = if (showHexView) "Text" else "Hex",
+                                            style = MaterialTheme.typography.labelMedium,
                                             color = OpticalCyan
                                         )
                                     }
@@ -529,7 +535,7 @@ fun ReceiveModeScreen(
                                         onClick = {
                                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                             val content = if (showHexView) state.rxRecoveredHexDump else state.rxRecoveredPreviewText
-                                            clipboard?.setPrimaryClip(ClipData.newPlainText("LumenLink Payload", content))
+                                            clipboard?.setPrimaryClip(ClipData.newPlainText("Omnishare Payload", content))
                                         },
                                         shape = RoundedCornerShape(8.dp),
                                         modifier = Modifier.testTag("copy_recovered_payload_button")
@@ -554,7 +560,7 @@ fun ReceiveModeScreen(
                             ) {
                                 Text(
                                     text = if (showHexView) state.rxRecoveredHexDump else state.rxRecoveredPreviewText,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = if (showHexView) MonoDigestTextStyle else MaterialTheme.typography.bodySmall,
                                     color = TelemetryTextPrimary
                                 )
                             }
@@ -575,8 +581,9 @@ fun ReceiveModeScreen(
                                     .testTag("save_recovered_file_button")
                             ) {
                                 Text(
-                                    text = "SAVE RECONSTRUCTED FILE TO DEVICE",
-                                    style = MaterialTheme.typography.labelMedium
+                                    text = "Save Reconstructed File to Device",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
@@ -608,14 +615,14 @@ fun ReceiveModeScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "LIVE PEELING & CRC32 WIRE TELEMETRY LOG",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = "Live Peeling & CRC32 Wire Telemetry Log",
+                            style = EditorialCardTitleStyle,
                             color = OpticalCyan
                         )
 
                         if (state.rxEventLogs.isEmpty()) {
                             Text(
-                                text = "No LL2 wire packets ingested yet. Tap 'BURST +10 DROPLETS' or enable RX Bridge in Send Mode.",
+                                text = "No LL2 wire packets ingested yet. Tap 'Burst +10 Droplets' or enable RX Bridge in Transmit Mode.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TelemetryTextMuted
                             )
@@ -745,7 +752,7 @@ private fun OpticalCameraScannerHud(
                 .padding(bottom = 8.dp)
         ) {
             Text(
-                text = "ALIGN LL2 OPTICAL QR MATRIX INSIDE RETICLE",
+                text = "Align LL2 Optical QR Matrix Inside Reticle",
                 style = MaterialTheme.typography.labelSmall,
                 color = OpticalCyan,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)

@@ -74,6 +74,7 @@ import com.example.ui.screens.ProtocolLabScreen
 import com.example.ui.screens.ReceiveModeScreen
 import com.example.ui.screens.SendModeScreen
 import com.example.ui.theme.AcousticAmber
+import com.example.ui.theme.EditorialBrandTitleStyle
 import com.example.ui.theme.LiquidGlassFillBottom
 import com.example.ui.theme.LiquidGlassFillTop
 import com.example.ui.theme.LiquidGlassSpecularMid
@@ -83,6 +84,7 @@ import com.example.ui.theme.ObsidianCard
 import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.ObsidianVoid
 import com.example.ui.theme.OpticalCyan
+import com.example.ui.theme.OutfitFamily
 import com.example.ui.theme.TelemetryTextMuted
 import com.example.ui.theme.TelemetryTextPrimary
 import com.example.ui.theme.TelemetryTextSecondary
@@ -154,8 +156,9 @@ fun LumenLinkAppShell(
                         },
                         text = {
                             Text(
-                                text = "SHARE FILE",
+                                text = "Share File",
                                 style = MaterialTheme.typography.labelLarge,
+                                fontFamily = OutfitFamily,
                                 fontWeight = FontWeight.Bold
                             )
                         },
@@ -239,13 +242,13 @@ private fun LumenTopTelemetryBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -255,9 +258,8 @@ private fun LumenTopTelemetryBar(
                 )
                 Column {
                     Text(
-                        text = stringResource(id = R.string.app_name).uppercase(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        text = stringResource(id = R.string.app_name),
+                        style = EditorialBrandTitleStyle,
                         color = TelemetryTextPrimary
                     )
                     Text(
@@ -273,9 +275,9 @@ private fun LumenTopTelemetryBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (isTransmitting) {
-                    StatusPillBadge("LOOP #$loopPass", OpticalCyan)
+                    StatusPillBadge("Loop #$loopPass", OpticalCyan)
                 }
-                StatusPillBadge("SS ${sweetSpotFps}FPS", MatrixEmerald)
+                StatusPillBadge("Sweet Spot ${sweetSpotFps} fps", MatrixEmerald)
                 if (rxSolvePercent in 1..99) {
                     StatusPillBadge("RX $rxSolvePercent%", AcousticAmber)
                 }
@@ -361,7 +363,9 @@ private fun LumenBottomNavigationBar(
                 label = {
                     Text(
                         text = spec.tab.label,
-                        style = MaterialTheme.typography.labelSmall
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = OutfitFamily,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
@@ -400,7 +404,9 @@ private fun LumenSideNavigationRail(
                 label = {
                     Text(
                         text = spec.tab.label,
-                        style = MaterialTheme.typography.labelSmall
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = OutfitFamily,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     )
                 },
                 colors = NavigationRailItemDefaults.colors(

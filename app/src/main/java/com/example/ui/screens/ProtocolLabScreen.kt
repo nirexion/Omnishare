@@ -42,6 +42,7 @@ import com.example.ui.components.SolitonDegreeHistogramCard
 import com.example.ui.components.StatusPillBadge
 import com.example.ui.components.TelemetryStatTile
 import com.example.ui.theme.AcousticAmber
+import com.example.ui.theme.EditorialCardTitleStyle
 import com.example.ui.theme.MatrixEmerald
 import com.example.ui.theme.ObsidianVoid
 import com.example.ui.theme.OpticalCyan
@@ -98,19 +99,19 @@ fun ProtocolLabScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "VIRTUAL LOOPBACK & ERASURE LAB",
-                                        style = MaterialTheme.typography.titleSmall,
+                                        text = "Virtual Loopback & Erasure Lab",
+                                        style = EditorialCardTitleStyle,
                                         color = TelemetryTextPrimary
                                     )
                                     Text(
                                         text = "Zero-Hardware Loss-Rate & Ripple Cascade Benchmark",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = TelemetryTextSecondary
                                     )
                                 }
                             }
                             StatusPillBadge(
-                                text = "K=$estimatedChunksK CHUNKS",
+                                text = "K=$estimatedChunksK Chunks",
                                 color = VirtualViolet
                             )
                         }
@@ -122,12 +123,12 @@ fun ProtocolLabScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "CHANNEL PACKET DROP RATE (ERASURE LOSS)",
+                                    text = "Channel Packet Drop Rate (Erasure Loss)",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TelemetryTextSecondary
                                 )
                                 Text(
-                                    text = "${state.labLossPercent}% LOSS",
+                                    text = "${state.labLossPercent}% Loss",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = AcousticAmber
                                 )
@@ -151,12 +152,12 @@ fun ProtocolLabScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "WIRE BIT-FLIP CORRUPTION (TEST CRC32 FILTER)",
+                                    text = "Wire Bit-Flip Corruption (Test CRC32 Filter)",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TelemetryTextSecondary
                                 )
                                 Text(
-                                    text = "${state.labCorruptionPercent}% BIT CORRUPTION",
+                                    text = "${state.labCorruptionPercent}% Bit Corruption",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = SignalCrimson
                                 )
@@ -180,12 +181,12 @@ fun ProtocolLabScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "SIMULATION CLOCK CADENCE",
+                                    text = "Simulation Clock Cadence",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TelemetryTextSecondary
                                 )
                                 Text(
-                                    text = "${state.labFps} FPS",
+                                    text = "${state.labFps} fps",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = OpticalCyan
                                 )
@@ -209,7 +210,7 @@ fun ProtocolLabScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "CHUNK SIZE (S)",
+                                    text = "Chunk Size (S)",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TelemetryTextSecondary
                                 )
@@ -230,7 +231,7 @@ fun ProtocolLabScreen(
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "GEN BLOCK (G)",
+                                    text = "Generation Block (G)",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TelemetryTextSecondary
                                 )
@@ -269,11 +270,11 @@ fun ProtocolLabScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (state.isLabRunning) {
-                                    "ABORT SIMULATION RUN"
+                                    "Abort Simulation Run"
                                 } else {
-                                    "EXECUTE FOUNTAIN LOOPBACK BENCHMARK"
+                                    "Execute Fountain Loopback Benchmark"
                                 },
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -296,12 +297,12 @@ fun ProtocolLabScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "BENCHMARK TELEMETRY REPORT",
-                                    style = MaterialTheme.typography.titleSmall,
+                                    text = "Benchmark Telemetry Report",
+                                    style = EditorialCardTitleStyle,
                                     color = MatrixEmerald
                                 )
                                 StatusPillBadge(
-                                    text = if (summary.sha256Verified) "SHA-256 VERIFIED" else "DIGEST FAULT",
+                                    text = if (summary.sha256Verified) "SHA-256 Verified" else "Digest Fault",
                                     color = if (summary.sha256Verified) MatrixEmerald else SignalCrimson
                                 )
                             }
@@ -311,19 +312,19 @@ fun ProtocolLabScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 TelemetryStatTile(
-                                    label = "CODE OVERHEAD (ε)",
+                                    label = "Code Overhead (ε)",
                                     value = "+${"%.1f".format(summary.overheadRatioPercent)}%",
                                     accentColor = MatrixEmerald,
                                     modifier = Modifier.weight(1f)
                                 )
                                 TelemetryStatTile(
-                                    label = "RIPPLE CASCADES",
+                                    label = "Ripple Cascades",
                                     value = "${summary.rippleCascades} solves",
                                     accentColor = OpticalCyan,
                                     modifier = Modifier.weight(1f)
                                 )
                                 TelemetryStatTile(
-                                    label = "THROUGHPUT",
+                                    label = "Throughput",
                                     value = "${"%.1f".format(summary.effectiveKbps)} kbps",
                                     accentColor = VirtualViolet,
                                     modifier = Modifier.weight(1f)
@@ -335,19 +336,19 @@ fun ProtocolLabScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 TelemetryStatTile(
-                                    label = "EMITTED / K",
+                                    label = "Emitted / K",
                                     value = "${summary.packetsEmitted} / ${summary.sourceChunksK}",
                                     accentColor = TelemetryTextPrimary,
                                     modifier = Modifier.weight(1f)
                                 )
                                 TelemetryStatTile(
-                                    label = "DROPPED (LOSS)",
+                                    label = "Dropped (Loss)",
                                     value = "${summary.packetsDropped} pkts",
                                     accentColor = AcousticAmber,
                                     modifier = Modifier.weight(1f)
                                 )
                                 TelemetryStatTile(
-                                    label = "CRC32 REJECTED",
+                                    label = "CRC32 Rejected",
                                     value = "${summary.crcRejected} pkts",
                                     accentColor = SignalCrimson,
                                     modifier = Modifier.weight(1f)

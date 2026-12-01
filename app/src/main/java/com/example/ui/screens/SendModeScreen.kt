@@ -93,10 +93,14 @@ import com.example.ui.components.StatusPillBadge
 import com.example.ui.components.SweetSpotFpsGaugeCanvas
 import com.example.ui.components.TelemetryStatTile
 import com.example.ui.theme.AcousticAmber
+import com.example.ui.theme.EditorialCardTitleStyle
+import com.example.ui.theme.EditorialHeroTitleStyle
 import com.example.ui.theme.MatrixEmerald
+import com.example.ui.theme.MonoDigestTextStyle
 import com.example.ui.theme.ObsidianCard
 import com.example.ui.theme.ObsidianVoid
 import com.example.ui.theme.OpticalCyan
+import com.example.ui.theme.OutfitFamily
 import com.example.ui.theme.SignalCrimson
 import com.example.ui.theme.TelemetryBorder
 import com.example.ui.theme.TelemetryTextMuted
@@ -141,7 +145,7 @@ fun SendModeScreen(
         ) {
             item { Spacer(modifier = Modifier.height(2.dp)) }
 
-            // 1. Compact Liquid Glass Hero Header Banner with Prominent '+ SHARE ANY FILE' Button
+            // 1. Compact Liquid Glass Hero Header Banner with Prominent '+ Share File' Button
             item {
                 LiquidGlassCard(
                     accentTint = OpticalCyan,
@@ -150,7 +154,7 @@ fun SendModeScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(104.dp)
+                            .height(106.dp)
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.img_lumen_hero_banner_1796133272375),
@@ -188,21 +192,20 @@ fun SendModeScreen(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         StatusPillBadge(
-                                            text = if (state.isTransmitting) "QR LOOP PASS #${state.txLoopCycleCount}" else "STANDBY",
+                                            text = if (state.isTransmitting) "QR Loop Pass #${state.txLoopCycleCount}" else "Standby",
                                             color = if (state.isTransmitting) MatrixEmerald else TelemetryTextMuted
                                         )
-                                        StatusPillBadge("SWEET SPOT ${state.sweetSpotFps} FPS", OpticalCyan)
+                                        StatusPillBadge("Sweet Spot ${state.sweetSpotFps} fps", OpticalCyan)
                                     }
                                     Column {
                                         Text(
-                                            text = "OMNISHARE QR LOOP TRANSMITTER",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = TelemetryTextPrimary,
-                                            fontWeight = FontWeight.Bold
+                                            text = "Omnishare Optical Fountain Studio",
+                                            style = EditorialHeroTitleStyle,
+                                            color = TelemetryTextPrimary
                                         )
                                         Text(
                                             text = "Share any device file via continuous optical QR fountain loop",
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = TelemetryTextSecondary
                                         )
                                     }
@@ -228,8 +231,8 @@ fun SendModeScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "SHARE FILE",
-                                        style = MaterialTheme.typography.labelMedium,
+                                        text = "Share File",
+                                        style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -254,7 +257,7 @@ fun SendModeScreen(
                         ) {
                             ChannelToggleButton(
                                 selected = state.sendChannel == LumenChannel.OPTICAL,
-                                label = "OPTICAL QR LOOP",
+                                label = "Optical QR Loop",
                                 icon = {
                                     Icon(
                                         imageVector = Icons.Default.QrCode2,
@@ -270,7 +273,7 @@ fun SendModeScreen(
                             )
                             ChannelToggleButton(
                                 selected = state.sendChannel == LumenChannel.ACOUSTIC,
-                                label = "ACOUSTIC FSK",
+                                label = "Acoustic FSK",
                                 icon = {
                                     Icon(
                                         imageVector = Icons.Default.GraphicEq,
@@ -301,8 +304,8 @@ fun SendModeScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "BEACON",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        text = "Beacon",
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = OpticalCyan
                                     )
                                 }
@@ -370,14 +373,14 @@ fun SendModeScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             TelemetryStatTile(
-                                label = "GEN / SYM ID",
+                                label = "Gen / Symbol",
                                 value = "G${state.txCurrentGeneration} #${state.txCurrentSymbolId}",
                                 accentColor = OpticalCyan,
                                 modifier = Modifier.weight(1f)
                             )
                             TelemetryStatTile(
-                                label = "SOLITON DEG",
-                                value = if (state.txCurrentDegree == 0) "MANIFEST" else "d = ${state.txCurrentDegree}",
+                                label = "Soliton Degree",
+                                value = if (state.txCurrentDegree == 0) "Manifest" else "d = ${state.txCurrentDegree}",
                                 accentColor = MatrixEmerald,
                                 modifier = Modifier.weight(1f)
                             )
@@ -394,19 +397,19 @@ fun SendModeScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             TelemetryStatTile(
-                                label = "LOOP PASS / FRAMES",
+                                label = "Loop Pass / Frames",
                                 value = "P#${state.txLoopCycleCount} (${state.txFramesEmitted})",
                                 accentColor = TelemetryTextPrimary,
                                 modifier = Modifier.weight(1f)
                             )
                             TelemetryStatTile(
-                                label = "SWEET SPOT FPS",
+                                label = "Sweet Spot FPS",
                                 value = "${state.targetFps} fps (SS:${state.sweetSpotFps})",
                                 accentColor = OpticalCyan,
                                 modifier = Modifier.weight(1f)
                             )
                             TelemetryStatTile(
-                                label = "CHUNK / RATE",
+                                label = "Chunk / Rate",
                                 value = "${state.chunkSize}B • ${"%.1f".format(state.txEffectiveBps / 1024f)}KB/s",
                                 accentColor = MatrixEmerald,
                                 modifier = Modifier.weight(1f)
@@ -438,8 +441,8 @@ fun SendModeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (state.isTransmitting) "PAUSE QR LOOP" else "RUN QR AS LOOP",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    text = if (state.isTransmitting) "Pause QR Loop" else "Run QR as Loop",
+                                    style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -460,8 +463,8 @@ fun SendModeScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "RX BRIDGE",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        text = "RX Bridge",
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = TelemetryTextPrimary
                                     )
                                     Switch(
@@ -505,13 +508,13 @@ fun SendModeScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "ADAPTIVE SWEET-SPOT FPS CONTROLLER (PID)",
-                                        style = MaterialTheme.typography.titleSmall,
+                                        text = "Adaptive Sweet-Spot Frame Controller",
+                                        style = EditorialCardTitleStyle,
                                         color = TelemetryTextPrimary
                                     )
                                     Text(
-                                        text = "Tracks RX processed frames & locks onto optimal QR loop speed",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        text = "PID hill-climber tracks processed receiver frames & locks optimal QR speed",
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = TelemetryTextSecondary
                                     )
                                 }
@@ -582,8 +585,8 @@ fun SendModeScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "CAMERA BUFFER LOAD: ${state.cameraBufferLoadPercent}% • YIELD: ${"%.0f".format(state.adaptiveDecodeYieldPercent)}%",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "Camera Buffer Load: ${state.cameraBufferLoadPercent}% • Yield: ${"%.0f".format(state.adaptiveDecodeYieldPercent)}%",
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = TelemetryTextPrimary
                                 )
                                 StatusPillBadge(
@@ -629,8 +632,8 @@ fun SendModeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "SIM BUFFER LOAD",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "Sim Buffer Load",
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = AcousticAmber
                                 )
                             }
@@ -652,8 +655,8 @@ fun SendModeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "FIND SWEET SPOT",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "Find Sweet Spot",
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = MatrixEmerald
                                 )
                             }
@@ -675,8 +678,8 @@ fun SendModeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "DEVICE-TO-DEVICE FILE PAYLOAD",
-                                style = MaterialTheme.typography.titleSmall,
+                                text = "Universal Device-to-Device Payload",
+                                style = EditorialCardTitleStyle,
                                 color = TelemetryTextPrimary
                             )
                             val kChunks = state.currentManifest?.totalChunks ?: 1
@@ -704,14 +707,14 @@ fun SendModeScreen(
                             )
                             Text(
                                 text = "SHA-256: ${state.payloadSha256}",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MonoDigestTextStyle,
                                 color = TelemetryTextSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        // Prominent '+ SHARE ANY FILE FROM DEVICE' Action Row
+                        // Prominent '+ Share Any File' Action Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -735,8 +738,8 @@ fun SendModeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "+ SHARE ANY FILE",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    text = "+ Share Any File",
+                                    style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -758,8 +761,8 @@ fun SendModeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "COMPOSE TEXT",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    text = "Compose Text",
+                                    style = MaterialTheme.typography.labelLarge,
                                     color = AcousticAmber
                                 )
                             }
@@ -790,7 +793,7 @@ fun SendModeScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = preset.title,
-                                                style = MaterialTheme.typography.labelMedium,
+                                                style = MaterialTheme.typography.labelLarge,
                                                 color = if (isSelected) OpticalCyan else TelemetryTextPrimary
                                             )
                                             Text(
@@ -819,8 +822,8 @@ fun SendModeScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text(
-                            text = "FOUNTAIN ENCODER & AES-256-GCM PARAMETERS",
-                            style = MaterialTheme.typography.titleSmall,
+                            text = "Fountain Encoder & AES-256-GCM Security",
+                            style = EditorialCardTitleStyle,
                             color = TelemetryTextPrimary
                         )
 
@@ -830,7 +833,7 @@ fun SendModeScreen(
                         ) {
                             Column(modifier = Modifier.weight(1.1f)) {
                                 Text(
-                                    text = "CHUNK SIZE (S=${state.chunkSize}B)",
+                                    text = "Chunk Size (S=${state.chunkSize}B)",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TelemetryTextSecondary
                                 )
@@ -852,7 +855,7 @@ fun SendModeScreen(
 
                             Column(modifier = Modifier.weight(0.9f)) {
                                 Text(
-                                    text = "GEN BLOCK (G=${state.generationSize})",
+                                    text = "Generation Block (G=${state.generationSize})",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TelemetryTextSecondary
                                 )
@@ -880,12 +883,12 @@ fun SendModeScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "QR LOOP SPEED (SWEET SPOT = ${state.sweetSpotFps} FPS)",
+                                    text = "QR Loop Speed (Sweet Spot = ${state.sweetSpotFps} fps)",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TelemetryTextSecondary
                                 )
                                 Text(
-                                    text = "${state.targetFps} FPS (Manifest every ${state.manifestCadence} frames)",
+                                    text = "${state.targetFps} fps • Manifest every ${state.manifestCadence} frames",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = OpticalCyan
                                 )
@@ -928,13 +931,13 @@ fun SendModeScreen(
                                     )
                                     Column {
                                         Text(
-                                            text = "AES-256-GCM AUTHENTICATED ENCRYPTION",
-                                            style = MaterialTheme.typography.labelMedium,
+                                            text = "AES-256-GCM Authenticated Encryption",
+                                            style = MaterialTheme.typography.labelLarge,
                                             color = TelemetryTextPrimary
                                         )
                                         Text(
                                             text = "PBKDF2-HMAC-SHA256 (100K iterations, 16B salt, 12B IV)",
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = TelemetryTextSecondary
                                         )
                                     }
@@ -975,7 +978,7 @@ fun SendModeScreen(
         }
     }
 
-    // Universal Device-to-Device File Hub Modal (triggered by '+' FAB or '+ SHARE ANY FILE')
+    // Universal Device-to-Device File Hub Modal (triggered by '+' FAB or '+ Share Any File')
     if (state.isAddFileHubOpen) {
         AlertDialog(
             onDismissRequest = { viewModel.setAddFileHubOpen(false) },
@@ -983,13 +986,13 @@ fun SendModeScreen(
             title = {
                 Column {
                     Text(
-                        text = "OMNISHARE UNIVERSAL FILE HUB",
-                        style = MaterialTheme.typography.titleMedium,
+                        text = "Omnishare Universal File Hub",
+                        style = EditorialHeroTitleStyle,
                         color = OpticalCyan
                     )
                     Text(
                         text = "Select any file from your device to broadcast as a continuous QR loop",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodySmall,
                         color = TelemetryTextSecondary
                     )
                 }
@@ -1055,7 +1058,11 @@ fun SendModeScreen(
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.setAddFileHubOpen(false) }) {
-                    Text("CLOSE", color = TelemetryTextSecondary)
+                    Text(
+                        text = "Close",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = TelemetryTextSecondary
+                    )
                 }
             }
         )
@@ -1091,13 +1098,13 @@ fun SendModeScreen(
                     ) {
                         Column {
                             Text(
-                                text = "OMNISHARE FULLSCREEN QR LOOP BEACON",
-                                style = MaterialTheme.typography.titleMedium,
+                                text = "Omnishare Fullscreen QR Beacon",
+                                style = EditorialHeroTitleStyle,
                                 color = OpticalCyan
                             )
                             Text(
-                                text = "${state.payloadFileName} • PASS #${state.txLoopCycleCount} • FRAME #${state.txFramesEmitted}",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "${state.payloadFileName} • Pass #${state.txLoopCycleCount} • Frame #${state.txFramesEmitted}",
+                                style = MaterialTheme.typography.bodySmall,
                                 color = TelemetryTextSecondary
                             )
                         }
@@ -1126,20 +1133,20 @@ fun SendModeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         TelemetryStatTile(
-                            label = "GEN / SYM ID",
+                            label = "Gen / Symbol",
                             value = "G${state.txCurrentGeneration} #${state.txCurrentSymbolId}",
                             accentColor = OpticalCyan,
                             modifier = Modifier.weight(1f)
                         )
                         TelemetryStatTile(
-                            label = "SWEET SPOT FPS",
-                            value = "${state.sweetSpotFps} FPS (${state.sweetSpotConfidencePercent}%)",
+                            label = "Sweet Spot FPS",
+                            value = "${state.sweetSpotFps} fps (${state.sweetSpotConfidencePercent}%)",
                             accentColor = MatrixEmerald,
                             modifier = Modifier.weight(1f)
                         )
                         TelemetryStatTile(
-                            label = "ACTUAL FPS",
-                            value = "${"%.1f".format(state.txMeasuredFps)} FPS",
+                            label = "Actual FPS",
+                            value = "${"%.1f".format(state.txMeasuredFps)} fps",
                             accentColor = AcousticAmber,
                             modifier = Modifier.weight(1f)
                         )
@@ -1154,12 +1161,12 @@ fun SendModeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "LOOP CADENCE (${state.targetFps} FPS)",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "Loop Cadence (${state.targetFps} fps)",
+                                style = MaterialTheme.typography.labelMedium,
                                 color = TelemetryTextPrimary
                             )
                             Text(
-                                text = if (state.adaptiveModeEnabled) "PID SWEET-SPOT AUTO" else "MANUAL LOCK",
+                                text = if (state.adaptiveModeEnabled) "PID Sweet-Spot Auto" else "Manual Lock",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = VirtualViolet
                             )
@@ -1187,7 +1194,10 @@ fun SendModeScreen(
                                     .weight(1f)
                                     .height(48.dp)
                             ) {
-                                Text(if (state.isTransmitting) "PAUSE LOOP" else "RESUME LOOP")
+                                Text(
+                                    text = if (state.isTransmitting) "Pause Loop" else "Resume Loop",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
                             }
                             OutlinedButton(
                                 onClick = { viewModel.setFullscreenQrLoopOpen(false) },
@@ -1196,7 +1206,11 @@ fun SendModeScreen(
                                     .weight(1f)
                                     .height(48.dp)
                             ) {
-                                Text("EXIT FULLSCREEN", color = OpticalCyan)
+                                Text(
+                                    text = "Exit Fullscreen",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = OpticalCyan
+                                )
                             }
                         }
                     }
@@ -1211,8 +1225,8 @@ fun SendModeScreen(
             containerColor = ObsidianCard,
             title = {
                 Text(
-                    text = "COMPOSE OMNISHARE PAYLOAD",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = "Compose Omnishare Payload",
+                    style = EditorialHeroTitleStyle,
                     color = OpticalCyan
                 )
             },
@@ -1246,12 +1260,19 @@ fun SendModeScreen(
                         contentColor = ObsidianVoid
                     )
                 ) {
-                    Text("START QR LOOP")
+                    Text(
+                        text = "Start QR Loop",
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showComposeDialog = false }) {
-                    Text("CANCEL", color = TelemetryTextSecondary)
+                    Text(
+                        text = "Cancel",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = TelemetryTextSecondary
+                    )
                 }
             }
         )
@@ -1293,6 +1314,7 @@ private fun FileCategoryActionRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelLarge,
+                    fontFamily = OutfitFamily,
                     color = TelemetryTextPrimary
                 )
                 Text(
@@ -1334,6 +1356,8 @@ private fun ChannelToggleButton(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
+                fontFamily = OutfitFamily,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = if (selected) accentColor else TelemetryTextSecondary,
                 maxLines = 1
             )
