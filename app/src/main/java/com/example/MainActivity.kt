@@ -9,6 +9,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -30,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Science
@@ -38,6 +41,9 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Sensors
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +60,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +84,8 @@ import com.example.ui.screens.ReceiveModeScreen
 import com.example.ui.screens.SendModeScreen
 import com.example.ui.theme.AcousticAmber
 import com.example.ui.theme.EditorialBrandTitleStyle
+import com.example.ui.theme.EditorialCardTitleStyle
+import com.example.ui.theme.EditorialHeroTitleStyle
 import com.example.ui.theme.LiquidGlassFillBottom
 import com.example.ui.theme.LiquidGlassFillTop
 import com.example.ui.theme.LiquidGlassSpecularMid
@@ -85,6 +96,7 @@ import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.ObsidianVoid
 import com.example.ui.theme.OpticalCyan
 import com.example.ui.theme.OutfitFamily
+import com.example.ui.theme.TelemetryBorder
 import com.example.ui.theme.TelemetryTextMuted
 import com.example.ui.theme.TelemetryTextPrimary
 import com.example.ui.theme.TelemetryTextSecondary
@@ -117,6 +129,7 @@ fun LumenLinkAppShell(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val historyRecords by viewModel.historyRecords.collectAsStateWithLifecycle()
+    var showHowItWorksDialog by rememberSaveable { mutableStateOf(false) }
 
     BackHandler(enabled = state.currentTab != LumenTab.SEND) {
         viewModel.selectTab(LumenTab.SEND)
@@ -131,11 +144,14 @@ fun LumenLinkAppShell(
                 contentWindowInsets = WindowInsets.safeDrawing,
                 topBar = {
                     LumenTopTelemetryBar(
+                        currentTab = state.currentTab,
                         isTransmitting = state.isTransmitting,
-                        loopPass = state.txLoopCycleCount,
-                        sweetSpotFps = state.sweetSpotFps,
+                        sweetSpotFps = state.targetFps,
+                        effectiveGbps = state.txEffectiveGbps,
                         rxSolvePercent = (state.rxSolveFraction * 100f).toInt(),
                         statusBannerMessage = state.statusBannerMessage,
+                        onSelectTab = { viewModel.selectTab(it) },
+                        onOpenHelp = { showHowItWorksDialog = true },
                         onDismissBanner = { viewModel.dismissStatusBanner() }
                     )
                 },
@@ -147,7 +163,7 @@ fun LumenLinkAppShell(
                         },
                         containerColor = OpticalCyan,
                         contentColor = ObsidianVoid,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         icon = {
                             Icon(
                                 imageVector = Icons.Default.Add,
@@ -215,15 +231,117 @@ fun LumenLinkAppShell(
             }
         }
     }
+
+    if (showHowItWorksDialog) {
+        AlertDialog(
+            onDismissRequest = { showHowItWorksDialog = false },
+            containerColor = ObsidianCard,
+            title = {
+                Text(
+                    text = "How Omnishare Works",
+                    style = EditorialHeroTitleStyle,
+                    color = OpticalCyan
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FriendlyGuideStep(
+                        stepNumber = "1",
+                        title = "Pick Any File or Write Text",
+                        description = "Tap '+ Share File' to select a photo, document, audio clip, or custom note from your device.",
+                        accentColor = OpticalCyan
+                    )
+                    FriendlyGuideStep(
+                        stepNumber = "2",
+                        title = "Keep the Animated QR Loop Running",
+                        description = "Omnishare turns your file into an endless stream of QR droplets. It automatically adjusts speed to the optimal Sweet Spot.",
+                        accentColor = MatrixEmerald
+                    )
+                    FriendlyGuideStep(
+                        stepNumber = "3",
+                        title = "Scan & Save on the Other Phone",
+                        description = "On the receiving phone, switch to Receive → tap 'Scan with Camera' (or 'Listen with Mic' for sound mode). Once 100% complete, tap 'Save File'.",
+                        accentColor = AcousticAmber
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showHowItWorksDialog = false },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = OpticalCyan,
+                        contentColor = ObsidianVoid
+                    )
+                ) {
+                    Text(
+                        text = "Got It",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun FriendlyGuideStep(
+    stepNumber: String,
+    title: String,
+    description: String,
+    accentColor: Color
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = ObsidianVoid.copy(alpha = 0.6f),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(accentColor.copy(alpha = 0.2f))
+                    .border(1.dp, accentColor, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stepNumber,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = accentColor,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = EditorialCardTitleStyle,
+                    color = TelemetryTextPrimary
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TelemetryTextSecondary
+                )
+            }
+        }
+    }
 }
 
 @Composable
 private fun LumenTopTelemetryBar(
+    currentTab: LumenTab,
     isTransmitting: Boolean,
-    loopPass: Int,
     sweetSpotFps: Int,
+    effectiveGbps: Float,
     rxSolvePercent: Int,
     statusBannerMessage: String?,
+    onSelectTab: (LumenTab) -> Unit,
+    onOpenHelp: () -> Unit,
     onDismissBanner: () -> Unit
 ) {
     val glassHeaderBrush = Brush.verticalGradient(
@@ -242,17 +360,18 @@ private fun LumenTopTelemetryBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 9.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(9.dp)
+                        .size(10.dp)
                         .clip(CircleShape)
                         .background(if (isTransmitting) MatrixEmerald else OpticalCyan)
                 )
@@ -264,7 +383,7 @@ private fun LumenTopTelemetryBar(
                     )
                     Text(
                         text = stringResource(id = R.string.app_tagline),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodySmall,
                         color = TelemetryTextSecondary
                     )
                 }
@@ -274,20 +393,67 @@ private fun LumenTopTelemetryBar(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (isTransmitting) {
-                    StatusPillBadge("Loop #$loopPass", OpticalCyan)
-                }
-                StatusPillBadge("Sweet Spot ${sweetSpotFps} fps", MatrixEmerald)
+                StatusPillBadge(
+                    text = when {
+                        isTransmitting && effectiveGbps >= 85f -> "Audible • ${"%.0f".format(effectiveGbps)} GB/s ↑↓"
+                        isTransmitting -> "${sweetSpotFps}fps • ${"%.1f".format(effectiveGbps)}GB/s"
+                        else -> "Standby • Share File"
+                    },
+                    color = if (isTransmitting) MatrixEmerald else TelemetryTextMuted
+                )
                 if (rxSolvePercent in 1..99) {
-                    StatusPillBadge("RX $rxSolvePercent%", AcousticAmber)
+                    StatusPillBadge("$rxSolvePercent% Received", AcousticAmber)
                 }
+                IconButton(
+                    onClick = onOpenHelp,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .testTag("how_it_works_help_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.HelpOutline,
+                        contentDescription = "How Omnishare Works",
+                        tint = OpticalCyan,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+
+        // User-Friendly Segmented Send / Receive Mode Switcher Pill Bar
+        if (currentTab == LumenTab.SEND || currentTab == LumenTab.RECEIVE) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .padding(bottom = 8.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ObsidianVoid.copy(alpha = 0.55f))
+                    .border(1.dp, TelemetryBorder, RoundedCornerShape(12.dp))
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                QuickModePillItem(
+                    title = "1. Send File (Show QR)",
+                    selected = currentTab == LumenTab.SEND,
+                    accentColor = OpticalCyan,
+                    onClick = { onSelectTab(LumenTab.SEND) },
+                    modifier = Modifier.weight(1f)
+                )
+                QuickModePillItem(
+                    title = "2. Receive File (Scan QR)",
+                    selected = currentTab == LumenTab.RECEIVE,
+                    accentColor = MatrixEmerald,
+                    onClick = { onSelectTab(LumenTab.RECEIVE) },
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
         AnimatedVisibility(visible = statusBannerMessage != null) {
             statusBannerMessage?.let { msg ->
                 Surface(
-                    color = ObsidianCard.copy(alpha = 0.85f),
+                    color = ObsidianCard.copy(alpha = 0.9f),
                     border = BorderStroke(1.dp, OpticalCyan.copy(alpha = 0.5f)),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
@@ -297,7 +463,7 @@ private fun LumenTopTelemetryBar(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -326,6 +492,37 @@ private fun LumenTopTelemetryBar(
     }
 }
 
+@Composable
+private fun QuickModePillItem(
+    title: String,
+    selected: Boolean,
+    accentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (selected) accentColor.copy(alpha = 0.2f) else Color.Transparent)
+            .border(
+                width = if (selected) 1.dp else 0.dp,
+                color = if (selected) accentColor else Color.Transparent,
+                shape = RoundedCornerShape(9.dp)
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            fontFamily = OutfitFamily,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) accentColor else TelemetryTextSecondary
+        )
+    }
+}
+
 private data class NavTabSpec(
     val tab: LumenTab,
     val selectedIcon: ImageVector,
@@ -346,7 +543,7 @@ private fun LumenBottomNavigationBar(
     onSelectTab: (LumenTab) -> Unit
 ) {
     NavigationBar(
-        containerColor = ObsidianSurface.copy(alpha = 0.88f),
+        containerColor = ObsidianSurface.copy(alpha = 0.92f),
         tonalElevation = 0.dp
     ) {
         NAV_SPECS.forEach { spec ->
@@ -387,7 +584,7 @@ private fun LumenSideNavigationRail(
     onSelectTab: (LumenTab) -> Unit
 ) {
     NavigationRail(
-        containerColor = ObsidianSurface.copy(alpha = 0.88f),
+        containerColor = ObsidianSurface.copy(alpha = 0.92f),
         modifier = Modifier.fillMaxHeight()
     ) {
         NAV_SPECS.forEach { spec ->

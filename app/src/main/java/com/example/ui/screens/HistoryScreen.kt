@@ -92,7 +92,7 @@ fun HistoryScreen(
         }
     }
 
-    val dateFormatter = remember { SimpleDateFormat("MMM dd, HH:mm:ss", Locale.US) }
+    val dateFormatter = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.US) }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -103,15 +103,15 @@ fun HistoryScreen(
                 .fillMaxWidth()
                 .widthIn(max = 660.dp)
                 .padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { Spacer(modifier = Modifier.height(2.dp)) }
 
-            // 1. Forensic Ledger Header & Search / Filter Controls
+            // 1. Friendly Transfer History Header & Search / Filter Controls
             item {
                 LiquidGlassCard(
                     accentTint = OpticalCyan,
-                    contentPadding = 11.dp
+                    contentPadding = 12.dp
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
@@ -121,21 +121,22 @@ fun HistoryScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.History,
-                                    contentDescription = "Forensic Transfer Ledger",
+                                    contentDescription = "Shared Files History",
                                     tint = OpticalCyan
                                 )
                                 Column {
                                     Text(
-                                        text = "Local Forensic Transfer Ledger",
-                                        style = EditorialCardTitleStyle,
+                                        text = "Shared & Received Files History",
+                                        style = EditorialHeroTitleStyle,
                                         color = TelemetryTextPrimary
                                     )
                                     Text(
-                                        text = "On-Device Room SQLite • Cached Payloads & SHA-256 Audits",
+                                        text = "Tap any past transfer to view its contents or share it again",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TelemetryTextSecondary
                                     )
@@ -150,13 +151,13 @@ fun HistoryScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.DeleteSweep,
-                                        contentDescription = "Purge Ledger",
+                                        contentDescription = "Clear History",
                                         tint = SignalCrimson,
                                         modifier = Modifier.size(15.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "Purge",
+                                        text = "Clear All",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = SignalCrimson
                                     )
@@ -170,11 +171,11 @@ fun HistoryScreen(
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Default.Search,
-                                    contentDescription = "Search Filename or SHA-256",
+                                    contentDescription = "Search Files",
                                     tint = TelemetryTextSecondary
                                 )
                             },
-                            placeholder = { Text("Search filename, transfer ID, or SHA-256 digest...") },
+                            placeholder = { Text("Search by file name...") },
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -182,16 +183,22 @@ fun HistoryScreen(
                         )
 
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("ALL", "OPTICAL", "ACOUSTIC", "VIRTUAL", "RECEIVED", "SENT").forEach { filter ->
+                            listOf(
+                                "ALL" to "All",
+                                "RECEIVED" to "Received",
+                                "SENT" to "Sent",
+                                "OPTICAL" to "QR Loop",
+                                "ACOUSTIC" to "Sound"
+                            ).forEach { (filterKey, displayLabel) ->
                                 FilterChip(
-                                    selected = state.historyChannelFilter == filter,
-                                    onClick = { viewModel.setHistoryChannelFilter(filter) },
-                                    label = { Text(filter) },
+                                    selected = state.historyChannelFilter == filterKey,
+                                    onClick = { viewModel.setHistoryChannelFilter(filterKey) },
+                                    label = { Text(displayLabel) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = OpticalCyan.copy(alpha = 0.2f),
                                         selectedLabelColor = OpticalCyan
                                     ),
-                                    modifier = Modifier.testTag("history_filter_chip_$filter")
+                                    modifier = Modifier.testTag("history_filter_chip_$filterKey")
                                 )
                             }
                         }
@@ -213,17 +220,17 @@ fun HistoryScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.History,
-                                contentDescription = "Empty Ledger",
+                                contentDescription = "No Transfers Yet",
                                 tint = TelemetryTextMuted,
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(34.dp)
                             )
                             Text(
-                                text = "No Matching Transfer Records",
+                                text = "No Shared Files Yet",
                                 style = EditorialCardTitleStyle,
                                 color = TelemetryTextPrimary
                             )
                             Text(
-                                text = "Transmit a fountain stream, decode frames in Receive Mode, or run a Protocol Lab benchmark to log forensic records.",
+                                text = "Files you send or receive via QR loop or sound will automatically appear here for easy re-sharing.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TelemetryTextSecondary
                             )
@@ -245,7 +252,7 @@ fun HistoryScreen(
 
                     LiquidGlassCard(
                         accentTint = channelColor,
-                        contentPadding = 11.dp,
+                        contentPadding = 12.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { viewModel.selectHistoryRecord(record) }
@@ -264,7 +271,7 @@ fun HistoryScreen(
                                     StatusPillBadge(record.direction, dirColor)
                                     StatusPillBadge(record.channel, channelColor)
                                     if (record.encrypted) {
-                                        StatusPillBadge("AES-GCM", AcousticAmber)
+                                        StatusPillBadge("Password Locked", AcousticAmber)
                                     }
                                 }
                                 Text(
@@ -288,8 +295,8 @@ fun HistoryScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "SHA-256: ${record.sha256.take(24)}... • #${record.transferId.toString(16).uppercase()}",
-                                        style = MonoDigestTextStyle,
+                                        text = "${record.sizeBytes} Bytes • ${record.totalChunks} QR pieces • Verified",
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = TelemetryTextSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -306,40 +313,16 @@ fun HistoryScreen(
                                     )
                                 }
                             }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                TelemetryStatTile(
-                                    label = "Payload Size",
-                                    value = "${record.sizeBytes} B (K=${record.totalChunks})",
-                                    accentColor = TelemetryTextPrimary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                TelemetryStatTile(
-                                    label = "Overhead (ε)",
-                                    value = "+${"%.1f".format(record.overheadPercent)}%",
-                                    accentColor = MatrixEmerald,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                TelemetryStatTile(
-                                    label = "Speed",
-                                    value = "${"%.1f".format(record.throughputBytesPerSec / 1024f)} KB/s",
-                                    accentColor = OpticalCyan,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
                         }
                     }
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(16.dp)) }
+            item { Spacer(modifier = Modifier.height(76.dp)) }
         }
     }
 
-    // Forensic Detail & Re-Transmit Modal
+    // Friendly File Preview & Re-Share Modal
     state.selectedHistoryRecord?.let { selected ->
         AlertDialog(
             onDismissRequest = { viewModel.selectHistoryRecord(null) },
@@ -352,7 +335,7 @@ fun HistoryScreen(
                         color = OpticalCyan
                     )
                     Text(
-                        text = "Transfer #${selected.transferId.toString(16).uppercase()} • ${selected.channel}",
+                        text = "${selected.direction} via ${selected.channel} • ${selected.sizeBytes} Bytes",
                         style = MaterialTheme.typography.bodySmall,
                         color = TelemetryTextSecondary
                     )
@@ -360,18 +343,8 @@ fun HistoryScreen(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Canonical SHA-256:\n${selected.sha256}",
-                        style = MonoDigestTextStyle,
-                        color = MatrixEmerald
-                    )
-                    Text(
-                        text = "Fountain Params: Chunk=${selected.chunkSize}B • K=${selected.totalChunks} • Gen=${selected.generationSize} • Packets=${selected.packetsProcessed} • Overhead=+${"%.1f".format(selected.overheadPercent)}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TelemetryTextSecondary
-                    )
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = ObsidianSurface,
                         border = BorderStroke(1.dp, TelemetryBorder),
                         modifier = Modifier.fillMaxWidth()
@@ -383,6 +356,11 @@ fun HistoryScreen(
                             modifier = Modifier.padding(10.dp)
                         )
                     }
+                    Text(
+                        text = "SHA-256 Checksum:\n${selected.sha256}",
+                        style = MonoDigestTextStyle,
+                        color = MatrixEmerald
+                    )
                 }
             },
             confirmButton = {
@@ -396,12 +374,12 @@ fun HistoryScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Reply,
-                        contentDescription = "Load into Transmitter",
+                        contentDescription = "Share Again",
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Load in QR Loop",
+                        text = "Share File Again",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }

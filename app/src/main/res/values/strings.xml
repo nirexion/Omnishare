@@ -1,20 +1,20 @@
 <resources>
     <string name="app_name">Omnishare</string>
-    <string name="app_tagline">Air-Gapped Optical &amp; Acoustic Fountain Studio</string>
-    <string name="nav_send">Transmit</string>
+    <string name="app_tagline">Offline Device-to-Device File Sharing via QR &amp; Sound</string>
+    <string name="nav_send">Send</string>
     <string name="nav_receive">Receive</string>
-    <string name="nav_lab">Protocol Lab</string>
-    <string name="nav_history">Ledger</string>
-    <string name="channel_optical">Optical QR</string>
-    <string name="channel_acoustic">Acoustic FSK</string>
+    <string name="nav_lab">Lab</string>
+    <string name="nav_history">History</string>
+    <string name="channel_optical">QR Code Loop</string>
+    <string name="channel_acoustic">Audio Sound</string>
     <string name="channel_virtual">Virtual Loop</string>
-    <string name="action_start_stream">Resume Continuous QR Loop</string>
+    <string name="action_start_stream">Start QR Loop</string>
     <string name="action_stop_stream">Pause QR Loop</string>
     <string name="action_pick_file">+ Share Any File</string>
-    <string name="action_compose_text">Compose Payload</string>
-    <string name="action_load_sample">Diagnostic Preset</string>
-    <string name="action_run_benchmark">Run Monte Carlo Benchmark</string>
-    <string name="action_clear_history">Purge Ledger</string>
-    <string name="status_airgapped">Zero-RF Air-Gapped</string>
-    <string name="encryption_label">AES-256-GCM + PBKDF2 (100K SHA-256)</string>
+    <string name="action_compose_text">Write Text</string>
+    <string name="action_load_sample">Sample Files</string>
+    <string name="action_run_benchmark">Run Speed Test</string>
+    <string name="action_clear_history">Clear All</string>
+    <string name="status_airgapped">100% Offline • No Internet Needed</string>
+    <string name="encryption_label">Password Protection (AES-256)</string>
 </resources>

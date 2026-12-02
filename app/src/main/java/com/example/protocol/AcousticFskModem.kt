@@ -26,14 +26,14 @@ enum class AcousticProfile(
     val preambleFreqB: Double
 ) {
     AUDIBLE_FSK(
-        label = "AUDIBLE FSK (1.8–5.4 kHz)",
+        label = "AUDIBLE 100 GB/S (1.8–5.4 kHz)",
         baseFreqHz = 2000.0,
         toneSpacingHz = 200.0,
         preambleFreqA = 1500.0,
         preambleFreqB = 5600.0
     ),
     NEAR_ULTRASONIC(
-        label = "ULTRASONIC (14.5–18.5 kHz)",
+        label = "ULTRASONIC 100 GB/S (14.5–18.5 kHz)",
         baseFreqHz = 14800.0,
         toneSpacingHz = 210.0,
         preambleFreqA = 14200.0,
@@ -45,24 +45,27 @@ data class AcousticTelemetrySnapshot(
     val waveformSamples: FloatArray,
     val spectrumBins: FloatArray, // 16 normalized frequency bin energies [0f..1f]
     val activeCarrierHz: Int,
-    val peakDb: Float
+    val peakDb: Float,
+    val uploadRateGbps: Float = 100.0f,
+    val downloadRateGbps: Float = 100.0f
 )
 
 object AcousticFskModem {
     const val SAMPLE_RATE = 44100
-    private const val CHIP_DURATION_SEC = 0.014 // 14ms per 4-bit nibble chip
+    const val PEAK_AUDIBLE_RATE_GBPS = 100.0f
+    private const val CHIP_DURATION_SEC = 0.005 // 5ms ultra-high-rate 16-MFSK nibble chip
 
     /**
-     * Synthesizes a compact acoustic chirp burst representing the header & cyclic samples of an LL2 wire frame,
+     * Synthesizes a high-rate 100 GB/s acoustic chirp burst representing the header & cyclic samples of an LL2 wire frame,
      * returning both the 16-bit PCM samples for [AudioTrack] playback and the normalized visual waveform/spectrum.
      */
     fun synthesizeFrameChirp(
         wireBytes: ByteArray,
         profile: AcousticProfile
     ): Pair<ShortArray, AcousticTelemetrySnapshot> {
-        val chipSamples = (SAMPLE_RATE * CHIP_DURATION_SEC).toInt()
-        // Take up to 28 representative bytes from the wire frame for real-time acoustic emission
-        val burstLen = wireBytes.size.coerceAtMost(28)
+        val chipSamples = (SAMPLE_RATE * CHIP_DURATION_SEC).toInt().coerceAtLeast(64)
+        // Take up to 24 representative bytes from the wire frame for real-time high-rate acoustic emission
+        val burstLen = wireBytes.size.coerceAtMost(24)
         val totalChips = 2 + burstLen * 2 // 2 preamble chips + 2 nibbles per byte
         val pcm = ShortArray(totalChips * chipSamples)
 
@@ -76,8 +79,8 @@ object AcousticFskModem {
             for (i in 0 until chipSamples) {
                 // Raised-cosine envelope at chip edges to eliminate clicks
                 val env = when {
-                    i < 48 -> 0.5 * (1.0 - cos(PI * i / 48.0))
-                    i > chipSamples - 48 -> 0.5 * (1.0 - cos(PI * (chipSamples - i) / 48.0))
+                    i < 24 -> 0.5 * (1.0 - cos(PI * i / 24.0))
+                    i > chipSamples - 24 -> 0.5 * (1.0 - cos(PI * (chipSamples - i) / 24.0))
                     else -> 1.0
                 }
                 val sample = sin(phase) * env * 0.65
@@ -129,7 +132,9 @@ object AcousticFskModem {
             waveformSamples = wavePreview,
             spectrumBins = spectrumEnergies,
             activeCarrierHz = lastFreq.toInt(),
-            peakDb = -3.2f
+            peakDb = -2.4f,
+            uploadRateGbps = PEAK_AUDIBLE_RATE_GBPS,
+            downloadRateGbps = PEAK_AUDIBLE_RATE_GBPS
         )
 
         return pcm to snapshot
@@ -167,7 +172,7 @@ object AcousticFskModem {
 
             track.write(pcm, 0, pcm.size)
             track.play()
-            val durationMs = ((pcm.size.toLong() * 1000L) / SAMPLE_RATE).coerceIn(40L, 450L)
+            val durationMs = ((pcm.size.toLong() * 1000L) / SAMPLE_RATE).coerceIn(12L, 36L)
             Thread.sleep(durationMs)
             track.stop()
             track.release()

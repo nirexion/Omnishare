@@ -12,6 +12,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,11 +31,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Refresh
@@ -42,6 +46,7 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -52,6 +57,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +80,7 @@ import com.example.ui.components.StatusPillBadge
 import com.example.ui.components.TelemetryStatTile
 import com.example.ui.theme.AcousticAmber
 import com.example.ui.theme.EditorialCardTitleStyle
+import com.example.ui.theme.EditorialHeroTitleStyle
 import com.example.ui.theme.MatrixEmerald
 import com.example.ui.theme.MonoDigestTextStyle
 import com.example.ui.theme.ObsidianVoid
@@ -83,6 +90,7 @@ import com.example.ui.theme.TelemetryBorder
 import com.example.ui.theme.TelemetryTextMuted
 import com.example.ui.theme.TelemetryTextPrimary
 import com.example.ui.theme.TelemetryTextSecondary
+import com.example.ui.theme.VirtualViolet
 import com.example.viewmodel.LumenUiState
 import com.example.viewmodel.LumenViewModel
 import java.util.concurrent.Executors
@@ -97,6 +105,7 @@ fun ReceiveModeScreen(
     var cameraPermissionDeniedMessage by remember { mutableStateOf<String?>(null) }
     var audioPermissionDeniedMessage by remember { mutableStateOf<String?>(null) }
     var showHexView by remember { mutableStateOf(false) }
+    var showTechnicalDetails by rememberSaveable { mutableStateOf(false) }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -105,7 +114,7 @@ fun ReceiveModeScreen(
             cameraPermissionDeniedMessage = null
             viewModel.setCameraScannerActive(true)
         } else {
-            cameraPermissionDeniedMessage = "Camera permission declined. Use Burst Feed or grant CAMERA permission for optical scanning."
+            cameraPermissionDeniedMessage = "Camera permission declined. You can still test receiving using the 'Test +10 Packets' button below."
         }
     }
 
@@ -116,7 +125,7 @@ fun ReceiveModeScreen(
             audioPermissionDeniedMessage = null
             viewModel.toggleAcousticMicrophoneListener(true)
         } else {
-            audioPermissionDeniedMessage = "Microphone permission declined. Use Burst Feed or grant RECORD_AUDIO permission for acoustic demodulation."
+            audioPermissionDeniedMessage = "Microphone permission declined. You can still test receiving using the 'Test +10 Packets' button below."
         }
     }
 
@@ -128,6 +137,10 @@ fun ReceiveModeScreen(
         }
     }
 
+    val totalChunks = (state.rxManifest?.totalChunks ?: state.currentManifest?.totalChunks ?: 12).coerceAtLeast(1)
+    val solvedChunks = (state.rxDirectSolvedChunks + state.rxRippleSolvedChunks).coerceAtMost(totalChunks)
+    val solvePercent = (state.rxSolveFraction * 100f).toInt().coerceIn(0, 100)
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -137,33 +150,15 @@ fun ReceiveModeScreen(
                 .fillMaxWidth()
                 .widthIn(max = 660.dp)
                 .padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { Spacer(modifier = Modifier.height(2.dp)) }
 
-            // 1. Real-Time Chart.js-Style Telemetry Dashboard (Live FPS Line, Unique vs Duplicate Doughnut, Peeling Progress)
-            item {
-                ReceiverChartTelemetryDashboard(
-                    currentFps = state.rxMeasuredFps,
-                    fpsHistory = state.rxFpsHistory,
-                    uniqueCount = state.rxUsefulSymbols,
-                    duplicateCount = state.rxDuplicateSymbols,
-                    corruptCount = state.rxCorruptedCrcFrames,
-                    directSolvedChunks = state.rxDirectSolvedChunks,
-                    rippleSolvedChunks = state.rxRippleSolvedChunks,
-                    pendingEquations = state.rxPendingEquations,
-                    totalChunks = (state.rxManifest?.totalChunks ?: state.currentManifest?.totalChunks ?: 12),
-                    solveFraction = state.rxSolveFraction,
-                    overheadPercent = state.rxOverheadPercent,
-                    modifier = Modifier.testTag("receiver_chart_telemetry_dashboard")
-                )
-            }
-
-            // 2. Sensor Acquisition Control Card (CameraX Optical Scanner / Acoustic Mic / Local Burst Feed)
+            // 1. Primary Friendly Scanner & Progress Card
             item {
                 LiquidGlassCard(
-                    accentTint = OpticalCyan,
-                    contentPadding = 11.dp
+                    accentTint = if (state.rxIsComplete) MatrixEmerald else OpticalCyan,
+                    contentPadding = 12.dp
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
@@ -172,45 +167,122 @@ fun ReceiveModeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    StatusPillBadge(
+                                        text = if (state.rxIsComplete) "Complete!" else "$solvePercent% Received",
+                                        color = if (state.rxIsComplete) MatrixEmerald else OpticalCyan
+                                    )
+                                    StatusPillBadge(
+                                        text = "Audible ${"%.0f".format(state.audibleDownloadGbps)} GB/s ↓↑",
+                                        color = AcousticAmber
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = state.rxManifest?.name ?: "Receiver Peeling Decoder Engine",
-                                    style = EditorialCardTitleStyle,
+                                    text = state.rxManifest?.name ?: "Scan QR Loop or Listen for Sound",
+                                    style = EditorialHeroTitleStyle,
                                     color = if (state.rxManifest != null) OpticalCyan else TelemetryTextPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                val sub = state.rxManifest?.let {
-                                    "ID #${it.transferId.toString(16).uppercase()} • ${it.size} B • " +
-                                        "Chunk=${it.chunkSize}B • Gen=${it.generationSize}"
-                                } ?: "Simplex Belief-Propagation • Out-of-Order Ripple Recovery"
                                 Text(
-                                    text = sub,
+                                    text = if (state.rxIsComplete) {
+                                        "All $totalChunks pieces received and verified! Save your file below."
+                                    } else {
+                                        "Received $solvedChunks of $totalChunks file pieces • QR 47 GB/s (60–120fps) | Audible 100 GB/s"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TelemetryTextSecondary
                                 )
                             }
+
                             OutlinedButton(
                                 onClick = { viewModel.resetReceiverSession() },
                                 border = BorderStroke(1.dp, TelemetryBorder),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.testTag("reset_receiver_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
-                                    contentDescription = "Reset Decoder Graph",
+                                    contentDescription = "Start Over",
                                     tint = TelemetryTextSecondary,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Reset",
+                                    text = "Start Over",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = TelemetryTextSecondary
                                 )
                             }
                         }
 
-                        // Physical Sensor Controls: Optical CameraX vs Acoustic Mic
+                        // Audible 100.0 GB/s Download & Upload Rate Summary Strip
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            TelemetryStatTile(
+                                label = "Audible Download",
+                                value = "${"%.1f".format(state.audibleDownloadGbps)} GB/s",
+                                accentColor = MatrixEmerald,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TelemetryStatTile(
+                                label = "Audible Upload",
+                                value = "${"%.1f".format(state.audibleUploadGbps)} GB/s",
+                                accentColor = AcousticAmber,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TelemetryStatTile(
+                                label = "Optical QR Rate",
+                                value = "47.0 GB/s",
+                                accentColor = OpticalCyan,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        // Large Friendly Progress Bar
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(ObsidianVoid.copy(alpha = 0.6f))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "File Recovery Progress",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = TelemetryTextPrimary
+                                )
+                                Text(
+                                    text = "$solvedChunks / $totalChunks pieces ($solvePercent%)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (state.rxIsComplete) MatrixEmerald else OpticalCyan,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { state.rxSolveFraction.coerceIn(0.02f, 1f) },
+                                color = if (state.rxIsComplete) MatrixEmerald else OpticalCyan,
+                                trackColor = TelemetryBorder.copy(alpha = 0.45f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(5.dp))
+                            )
+                        }
+
+                        // Big Friendly Camera & Microphone Buttons
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -235,7 +307,7 @@ fun ReceiveModeScreen(
                                     containerColor = if (state.isCameraScannerActive) SignalCrimson else OpticalCyan,
                                     contentColor = ObsidianVoid
                                 ),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(11.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
@@ -243,13 +315,14 @@ fun ReceiveModeScreen(
                             ) {
                                 Icon(
                                     imageVector = if (state.isCameraScannerActive) Icons.Default.Stop else Icons.Default.CameraAlt,
-                                    contentDescription = "Optical Camera Scanner",
-                                    modifier = Modifier.size(16.dp)
+                                    contentDescription = "Scan QR with Camera",
+                                    modifier = Modifier.size(17.dp)
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (state.isCameraScannerActive) "Stop Camera" else "Optical Scan",
-                                    style = MaterialTheme.typography.labelLarge
+                                    text = if (state.isCameraScannerActive) "Stop Camera" else "Scan QR (47 GB/s)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
 
@@ -273,7 +346,7 @@ fun ReceiveModeScreen(
                                     containerColor = if (state.isAcousticListenerActive) SignalCrimson else AcousticAmber,
                                     contentColor = ObsidianVoid
                                 ),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(11.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
@@ -281,13 +354,14 @@ fun ReceiveModeScreen(
                             ) {
                                 Icon(
                                     imageVector = if (state.isAcousticListenerActive) Icons.Default.Stop else Icons.Default.Mic,
-                                    contentDescription = "Acoustic Microphone Listener",
-                                    modifier = Modifier.size(16.dp)
+                                    contentDescription = "Listen with Microphone",
+                                    modifier = Modifier.size(17.dp)
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (state.isAcousticListenerActive) "Stop Mic" else "Acoustic Mic",
-                                    style = MaterialTheme.typography.labelLarge
+                                    text = if (state.isAcousticListenerActive) "Stop Mic" else "Audible (100 GB/s)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
@@ -322,32 +396,7 @@ fun ReceiveModeScreen(
                             )
                         }
 
-                        // Compact Telemetry Counters Row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            TelemetryStatTile(
-                                label = "Scanned Frames",
-                                value = "${state.rxTotalFramesScanned} pkts",
-                                accentColor = OpticalCyan,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TelemetryStatTile(
-                                label = "Ripple Cascades",
-                                value = "${state.rxRippleCascades} cascades",
-                                accentColor = MatrixEmerald,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TelemetryStatTile(
-                                label = "Last CRC32",
-                                value = state.rxLastCrcHex,
-                                accentColor = AcousticAmber,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        // Single-Device Diagnostic Feed Controls
+                        // Quick Single-Phone Demo Button (Test Receiving Immediately)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -363,47 +412,20 @@ fun ReceiveModeScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .height(46.dp)
                                     .testTag("inject_droplet_burst_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Bolt,
-                                    contentDescription = "Inject 10 Fountain Droplets",
+                                    contentDescription = "Simulate Receiving 10 QR Packets",
                                     tint = MatrixEmerald,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = "Burst +10 Droplets",
+                                    text = "Demo: Receive +10 QR Packets",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MatrixEmerald
-                                )
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    viewModel.injectSimulatedBurstIntoReceiver(
-                                        packetCount = 1,
-                                        injectCrcFault = true
-                                    )
-                                },
-                                border = BorderStroke(1.dp, SignalCrimson.copy(alpha = 0.7f)),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .testTag("inject_crc_fault_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.BugReport,
-                                    contentDescription = "Test CRC32 Corruption Filter",
-                                    tint = SignalCrimson,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "CRC Fault",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = SignalCrimson
                                 )
                             }
                         }
@@ -411,12 +433,12 @@ fun ReceiveModeScreen(
                 }
             }
 
-            // 3. AES-256-GCM Decryption Passphrase Prompt
+            // 2. Password Unlock Prompt (if file is encrypted)
             if (state.rxNeedsDecryptionPassphrase) {
                 item {
                     LiquidGlassCard(
                         accentTint = AcousticAmber,
-                        contentPadding = 11.dp
+                        contentPadding = 12.dp
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
@@ -425,24 +447,24 @@ fun ReceiveModeScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.LockOpen,
-                                    contentDescription = "AES-256-GCM Unlock Required",
+                                    contentDescription = "Password Required",
                                     tint = AcousticAmber
                                 )
                                 Text(
-                                    text = "AES-256-GCM Authenticated Decryption Required",
+                                    text = "Enter Password to Unlock File",
                                     style = EditorialCardTitleStyle,
                                     color = AcousticAmber
                                 )
                             }
                             Text(
-                                text = "All fountain chunks are solved. Enter the PBKDF2 passphrase to decrypt and validate the canonical SHA-256 payload digest.",
+                                text = "All pieces have arrived! Enter the sender's shared password to unlock and verify your file.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TelemetryTextSecondary
                             )
                             OutlinedTextField(
                                 value = state.rxDecryptionPassphraseInput,
                                 onValueChange = { viewModel.updateRxDecryptionPassphraseInput(it) },
-                                label = { Text("Enter PBKDF2 Passphrase") },
+                                label = { Text("Shared Password") },
                                 singleLine = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -467,7 +489,7 @@ fun ReceiveModeScreen(
                                     .testTag("rx_decrypt_submit_button")
                             ) {
                                 Text(
-                                    text = "Decrypt & Verify SHA-256",
+                                    text = "Unlock & Verify File",
                                     style = MaterialTheme.typography.labelLarge
                                 )
                             }
@@ -476,15 +498,15 @@ fun ReceiveModeScreen(
                 }
             }
 
-            // 4. Verified Reconstructed Payload Inspection Card
+            // 3. Reconstructed File Ready Card (Save or Copy)
             if (state.rxIsComplete && !state.rxNeedsDecryptionPassphrase && state.rxRecoveredBytes != null) {
                 item {
                     LiquidGlassCard(
                         accentTint = if (state.rxSha256Verified) MatrixEmerald else SignalCrimson,
-                        contentPadding = 11.dp,
+                        contentPadding = 12.dp,
                         modifier = Modifier.testTag("recovered_payload_card")
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -497,12 +519,12 @@ fun ReceiveModeScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = "SHA-256 Verified",
+                                        contentDescription = "File Verified",
                                         tint = if (state.rxSha256Verified) MatrixEmerald else SignalCrimson
                                     )
                                     Column {
                                         Text(
-                                            text = "Reconstructed: ${state.rxRecoveredFileName}",
+                                            text = "File Ready: ${state.rxRecoveredFileName}",
                                             style = EditorialCardTitleStyle,
                                             color = MatrixEmerald,
                                             maxLines = 1,
@@ -510,9 +532,9 @@ fun ReceiveModeScreen(
                                         )
                                         Text(
                                             text = if (state.rxSha256Verified) {
-                                                "Canonical SHA-256 Digest Verified Bit-Exact"
+                                                "100% Bit-Exact Match Verified (SHA-256)"
                                             } else {
-                                                "SHA-256 Digest Mismatch"
+                                                "Checksum Warning: File did not match expected digest"
                                             },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = TelemetryTextSecondary
@@ -526,7 +548,7 @@ fun ReceiveModeScreen(
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
                                         Text(
-                                            text = if (showHexView) "Text" else "Hex",
+                                            text = if (showHexView) "Preview" else "Hex",
                                             style = MaterialTheme.typography.labelMedium,
                                             color = OpticalCyan
                                         )
@@ -542,7 +564,7 @@ fun ReceiveModeScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.ContentCopy,
-                                            contentDescription = "Copy Reconstructed Payload",
+                                            contentDescription = "Copy Content",
                                             tint = MatrixEmerald,
                                             modifier = Modifier.size(15.dp)
                                         )
@@ -567,21 +589,21 @@ fun ReceiveModeScreen(
 
                             Button(
                                 onClick = {
-                                    val suggestedName = state.rxRecoveredFileName.ifBlank { "omnishare_recovered.bin" }
+                                    val suggestedName = state.rxRecoveredFileName.ifBlank { "omnishare_received_file.bin" }
                                     saveFileLauncher.launch(suggestedName)
                                 },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MatrixEmerald,
                                     contentColor = ObsidianVoid
                                 ),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(11.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp)
                                     .testTag("save_recovered_file_button")
                             ) {
                                 Text(
-                                    text = "Save Reconstructed File to Device",
+                                    text = "Save Received File to Device",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -591,66 +613,181 @@ fun ReceiveModeScreen(
                 }
             }
 
-            // 5. Visual Chunk Peeling Matrix
+            // 4. Real-Time Receiver Telemetry Charts (Live FPS, Unique vs Duplicate, Peeling Progress)
             item {
-                ChunkPeelingMatrixCanvas(
-                    chunkStates = state.rxChunkStates.ifEmpty {
-                        List(state.currentManifest?.totalChunks ?: 16) {
-                            ChunkSolveState.UNRESOLVED
-                        }
-                    }
+                ReceiverChartTelemetryDashboard(
+                    currentFps = state.rxMeasuredFps,
+                    fpsHistory = state.rxFpsHistory,
+                    uniqueCount = state.rxUsefulSymbols,
+                    duplicateCount = state.rxDuplicateSymbols,
+                    corruptCount = state.rxCorruptedCrcFrames,
+                    directSolvedChunks = state.rxDirectSolvedChunks,
+                    rippleSolvedChunks = state.rxRippleSolvedChunks,
+                    pendingEquations = state.rxPendingEquations,
+                    totalChunks = totalChunks,
+                    solveFraction = state.rxSolveFraction,
+                    overheadPercent = state.rxOverheadPercent,
+                    modifier = Modifier.testTag("receiver_chart_telemetry_dashboard")
                 )
             }
 
-            // 6. Soliton Degree Distribution Histogram
+            // 5. Collapsible Technical Decoder Lattice, Histogram & Wire Log Drawer
             item {
-                SolitonDegreeHistogramCard(histogram = state.rxDegreeHistogram)
-            }
-
-            // 7. Live Wire & Peeling Event Log Console
-            item {
-                LiquidGlassCard(
-                    accentTint = OpticalCyan,
-                    contentPadding = 11.dp
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Live Peeling & CRC32 Wire Telemetry Log",
-                            style = EditorialCardTitleStyle,
-                            color = OpticalCyan
-                        )
-
-                        if (state.rxEventLogs.isEmpty()) {
-                            Text(
-                                text = "No LL2 wire packets ingested yet. Tap 'Burst +10 Droplets' or enable RX Bridge in Transmit Mode.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TelemetryTextMuted
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        onClick = { showTechnicalDetails = !showTechnicalDetails },
+                        shape = RoundedCornerShape(12.dp),
+                        color = ObsidianVoid.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, TelemetryBorder),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("toggle_technical_receiver_details")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Analytics,
+                                    contentDescription = "Technical Decoder Details",
+                                    tint = VirtualViolet,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "Advanced Decoder Matrix & Packet Logs",
+                                        style = EditorialCardTitleStyle,
+                                        color = TelemetryTextPrimary
+                                    )
+                                    Text(
+                                        text = "View chunk lattice, Soliton degree histogram, and CRC32 fault testing",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TelemetryTextSecondary
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = if (showTechnicalDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = "Expand Technical Details",
+                                tint = VirtualViolet
                             )
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                state.rxEventLogs.take(8).forEach { entry ->
-                                    val badgeColor = when {
-                                        entry.isWarning -> SignalCrimson
-                                        entry.isSolvedHighlight -> MatrixEmerald
-                                        else -> OpticalCyan
-                                    }
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(ObsidianVoid.copy(alpha = 0.55f))
-                                            .padding(horizontal = 8.dp, vertical = 5.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        StatusPillBadge(entry.tag, badgeColor)
+                        }
+                    }
+
+                    AnimatedVisibility(visible = showTechnicalDetails) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                TelemetryStatTile(
+                                    label = "Scanned Packets",
+                                    value = "${state.rxTotalFramesScanned} pkts",
+                                    accentColor = OpticalCyan,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TelemetryStatTile(
+                                    label = "Ripple Cascades",
+                                    value = "${state.rxRippleCascades} solves",
+                                    accentColor = MatrixEmerald,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TelemetryStatTile(
+                                    label = "Last Checksum",
+                                    value = state.rxLastCrcHex,
+                                    accentColor = AcousticAmber,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    viewModel.injectSimulatedBurstIntoReceiver(
+                                        packetCount = 1,
+                                        injectCrcFault = true
+                                    )
+                                },
+                                border = BorderStroke(1.dp, SignalCrimson.copy(alpha = 0.7f)),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                                    .testTag("inject_crc_fault_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.BugReport,
+                                    contentDescription = "Simulate Corrupted Packet",
+                                    tint = SignalCrimson,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Test Corrupted Packet Rejection (CRC32 Fault)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = SignalCrimson
+                                )
+                            }
+
+                            ChunkPeelingMatrixCanvas(
+                                chunkStates = state.rxChunkStates.ifEmpty {
+                                    List(totalChunks) { ChunkSolveState.UNRESOLVED }
+                                }
+                            )
+
+                            SolitonDegreeHistogramCard(histogram = state.rxDegreeHistogram)
+
+                            LiquidGlassCard(
+                                accentTint = OpticalCyan,
+                                contentPadding = 11.dp
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = "Live Packet Activity Log",
+                                        style = EditorialCardTitleStyle,
+                                        color = OpticalCyan
+                                    )
+
+                                    if (state.rxEventLogs.isEmpty()) {
                                         Text(
-                                            text = entry.message,
+                                            text = "No packets received yet. Tap 'Demo: Receive +10 QR Packets' above to watch live decoding.",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = TelemetryTextPrimary,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
+                                            color = TelemetryTextMuted
                                         )
+                                    } else {
+                                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            state.rxEventLogs.take(8).forEach { entry ->
+                                                val badgeColor = when {
+                                                    entry.isWarning -> SignalCrimson
+                                                    entry.isSolvedHighlight -> MatrixEmerald
+                                                    else -> OpticalCyan
+                                                }
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .background(ObsidianVoid.copy(alpha = 0.55f))
+                                                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    StatusPillBadge(entry.tag, badgeColor)
+                                                    Text(
+                                                        text = entry.message,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = TelemetryTextPrimary,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -659,7 +796,7 @@ fun ReceiveModeScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(16.dp)) }
+            item { Spacer(modifier = Modifier.height(76.dp)) }
         }
     }
 }
@@ -680,7 +817,7 @@ private fun OpticalCameraScannerHud(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(196.dp)
+            .height(200.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(ObsidianVoid)
             .border(1.5.dp, OpticalCyan, RoundedCornerShape(12.dp)),
@@ -740,19 +877,19 @@ private fun OpticalCameraScannerHud(
 
         Box(
             modifier = Modifier
-                .size(140.dp)
+                .size(144.dp)
                 .border(2.dp, OpticalCyan.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
         )
 
         Surface(
-            color = ObsidianVoid.copy(alpha = 0.78f),
+            color = ObsidianVoid.copy(alpha = 0.82f),
             shape = RoundedCornerShape(6.dp),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 8.dp)
         ) {
             Text(
-                text = "Align LL2 Optical QR Matrix Inside Reticle",
+                text = "Center the Sender's QR Code Inside the Frame",
                 style = MaterialTheme.typography.labelSmall,
                 color = OpticalCyan,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)

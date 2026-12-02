@@ -440,7 +440,7 @@ fun SweetSpotFpsGaugeCanvas(
                 color = VirtualViolet
             )
             Text(
-                text = "QR Speed: $currentFps fps (4–28 fps range)",
+                text = "QR Speed: $currentFps fps (60–120 fps range)",
                 style = MaterialTheme.typography.labelSmall,
                 color = TelemetryTextSecondary
             )
@@ -575,7 +575,7 @@ private fun RealtimeFpsSplineChartCanvas(
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val maxFps = max(25f, (samples.maxOrNull() ?: 20f) * 1.15f)
+        val maxFps = max(125f, (samples.maxOrNull() ?: 120f) * 1.05f)
 
         for (i in 1..3) {
             val y = h * (i / 4f)

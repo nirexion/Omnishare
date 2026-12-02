@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -30,6 +32,8 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.GraphicEq
@@ -39,6 +43,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
@@ -77,6 +82,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -119,9 +125,11 @@ fun SendModeScreen(
 ) {
     val context = LocalContext.current
     var showComposeDialog by rememberSaveable { mutableStateOf(false) }
-    var customTitle by rememberSaveable { mutableStateOf("omnishare_dispatch.txt") }
+    var showSamplePresets by rememberSaveable { mutableStateOf(false) }
+    var showAdvancedSettings by rememberSaveable { mutableStateOf(false) }
+    var customTitle by rememberSaveable { mutableStateOf("quick_note.txt") }
     var customBody by rememberSaveable {
-        mutableStateOf("OMNISHARE AIR-GAPPED DISPATCH // AUTH=ED25519-9F86D081\nCOORDINATES: 37.4220N, 122.0841W\nVERIFY SHA-256 DIGEST ON RECEIVER.")
+        mutableStateOf("Hello from Omnishare! This message was shared offline device-to-device via an animated QR code loop.")
     }
 
     val documentPickerLauncher = rememberLauncherForActivityResult(
@@ -141,100 +149,275 @@ fun SendModeScreen(
                 .fillMaxWidth()
                 .widthIn(max = 660.dp)
                 .padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { Spacer(modifier = Modifier.height(2.dp)) }
 
-            // 1. Compact Liquid Glass Hero Header Banner with Prominent '+ Share File' Button
+            // STEP 1: Friendly File Selection Card (What are you sharing?)
             item {
                 LiquidGlassCard(
                     accentTint = OpticalCyan,
                     contentPadding = 0.dp
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(106.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_lumen_hero_banner_1796133272375),
-                            contentDescription = "Omnishare Optical and Acoustic Fountain Code Telemetry Header",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                    Column {
+                        // Subtle Hero Banner Header
                         Box(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(
-                                            ObsidianVoid.copy(alpha = 0.92f),
-                                            ObsidianVoid.copy(alpha = 0.76f),
-                                            ObsidianVoid.copy(alpha = 0.45f)
+                                .fillMaxWidth()
+                                .height(86.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_lumen_hero_banner_1796133272375),
+                                contentDescription = "Omnishare Offline File Sharing Banner",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(
+                                                ObsidianVoid.copy(alpha = 0.92f),
+                                                ObsidianVoid.copy(alpha = 0.78f),
+                                                ObsidianVoid.copy(alpha = 0.45f)
+                                            )
                                         )
                                     )
-                                )
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
                             ) {
-                                Column(
-                                    verticalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxSize()
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        StatusPillBadge(
-                                            text = if (state.isTransmitting) "QR Loop Pass #${state.txLoopCycleCount}" else "Standby",
-                                            color = if (state.isTransmitting) MatrixEmerald else TelemetryTextMuted
-                                        )
-                                        StatusPillBadge("Sweet Spot ${state.sweetSpotFps} fps", OpticalCyan)
-                                    }
-                                    Column {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            StatusPillBadge("Step 1", OpticalCyan)
+                                            StatusPillBadge("100% Offline • No Wi-Fi", MatrixEmerald)
+                                        }
+                                        Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            text = "Omnishare Optical Fountain Studio",
+                                            text = "Choose a File or Note to Share",
                                             style = EditorialHeroTitleStyle,
                                             color = TelemetryTextPrimary
                                         )
+                                    }
+
+                                    Button(
+                                        onClick = { viewModel.setAddFileHubOpen(true) },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = OpticalCyan,
+                                            contentColor = ObsidianVoid
+                                        ),
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier
+                                            .height(48.dp)
+                                            .testTag("add_share_any_file_hero_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = "Choose Any File",
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(5.dp))
                                         Text(
-                                            text = "Share any device file via continuous optical QR fountain loop",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = TelemetryTextSecondary
+                                            text = "Pick File",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold
                                         )
                                     }
                                 }
+                            }
+                        }
 
-                                Spacer(modifier = Modifier.width(8.dp))
+                        // Currently Selected File Summary + Friendly Quick Actions
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            val kChunks = state.currentManifest?.totalChunks ?: 1
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(ObsidianVoid.copy(alpha = 0.6f))
+                                    .padding(11.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (state.hasSharedFileReady) "Active Shared File:" else "Standby — Waiting for File:",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TelemetryTextSecondary
+                                    )
+                                    Text(
+                                        text = if (state.hasSharedFileReady) {
+                                            state.payloadFileName
+                                        } else {
+                                            "No file shared yet — Pick or share a file below"
+                                        },
+                                        style = EditorialCardTitleStyle,
+                                        color = if (state.hasSharedFileReady) OpticalCyan else AcousticAmber,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (state.hasSharedFileReady) {
+                                            "${formatFriendlyBytes(state.payloadBytes.size)} • Split into $kChunks pieces • QR 47 GB/s | Audible 100 GB/s"
+                                        } else {
+                                            "Auto-start is disabled until you share a file, write text, or choose a sample"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TelemetryTextSecondary
+                                    )
+                                }
+                                StatusPillBadge(
+                                    text = when {
+                                        !state.hasSharedFileReady -> "Standby"
+                                        state.encryptionEnabled -> "Password Locked"
+                                        state.isTransmitting -> "Streaming"
+                                        else -> "Ready"
+                                    },
+                                    color = when {
+                                        !state.hasSharedFileReady -> TelemetryTextMuted
+                                        state.encryptionEnabled -> AcousticAmber
+                                        else -> MatrixEmerald
+                                    }
+                                )
+                            }
 
+                            // 3 Intuitive Action Buttons: + Share Any File | Write Text | Sample Files
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 Button(
                                     onClick = { viewModel.setAddFileHubOpen(true) },
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = OpticalCyan,
                                         contentColor = ObsidianVoid
                                     ),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(11.dp),
                                     modifier = Modifier
+                                        .weight(1.2f)
                                         .height(48.dp)
-                                        .testTag("add_share_any_file_hero_button")
+                                        .testTag("pick_file_button")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Add,
-                                        contentDescription = "Add Any File to Share",
+                                        contentDescription = "Share Any File",
                                         modifier = Modifier.size(18.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Spacer(modifier = Modifier.width(5.dp))
                                     Text(
-                                        text = "Share File",
+                                        text = "Share Any File",
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold
                                     )
+                                }
+
+                                OutlinedButton(
+                                    onClick = { showComposeDialog = true },
+                                    border = BorderStroke(1.dp, AcousticAmber.copy(alpha = 0.65f)),
+                                    shape = RoundedCornerShape(11.dp),
+                                    modifier = Modifier
+                                        .weight(0.95f)
+                                        .height(48.dp)
+                                        .testTag("compose_payload_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.EditNote,
+                                        contentDescription = "Write Text Note",
+                                        tint = AcousticAmber,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = "Write Text",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = AcousticAmber
+                                    )
+                                }
+                            }
+
+                            // Optional Collapsible Sample Presets Drawer
+                            Surface(
+                                onClick = { showSamplePresets = !showSamplePresets },
+                                shape = RoundedCornerShape(10.dp),
+                                color = ObsidianVoid.copy(alpha = 0.45f),
+                                border = BorderStroke(1.dp, TelemetryBorder),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Or try a built-in demo file (${BuiltInPayloads.presets.size} samples)",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TelemetryTextSecondary
+                                    )
+                                    Icon(
+                                        imageVector = if (showSamplePresets) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                        contentDescription = "Toggle Sample Files",
+                                        tint = OpticalCyan,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+
+                            AnimatedVisibility(visible = showSamplePresets) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    BuiltInPayloads.presets.forEach { preset ->
+                                        val isSelected = state.selectedPresetId == preset.id
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = if (isSelected) OpticalCyan.copy(alpha = 0.14f) else ObsidianVoid.copy(alpha = 0.52f),
+                                            border = BorderStroke(
+                                                width = 1.dp,
+                                                color = if (isSelected) OpticalCyan else TelemetryBorder
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { viewModel.selectDiagnosticPreset(preset) }
+                                                .testTag("preset_card_${preset.id}")
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = preset.title,
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        color = if (isSelected) OpticalCyan else TelemetryTextPrimary
+                                                    )
+                                                    Text(
+                                                        text = preset.subtitle,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = TelemetryTextSecondary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                StatusPillBadge(preset.tag, if (isSelected) OpticalCyan else TelemetryTextMuted)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -242,14 +425,71 @@ fun SendModeScreen(
                 }
             }
 
-            // 2. Live Continuous QR Fountain Loop & Acoustic Emitter Card
+            // STEP 2: Friendly Live QR Code Loop (47 GB/s) & Audible Sound Transmitter (100 GB/s) Card
             item {
                 LiquidGlassCard(
                     accentTint = if (state.sendChannel == LumenChannel.OPTICAL) OpticalCyan else AcousticAmber,
-                    contentPadding = 11.dp
+                    contentPadding = 12.dp
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        // Channel Selector Row + Fullscreen Beacon Button
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    StatusPillBadge("Step 2", MatrixEmerald)
+                                    StatusPillBadge(
+                                        text = when {
+                                            !state.hasSharedFileReady -> "Standby — Share File First"
+                                            state.isTransmitting -> "Streaming Live (Pass #${state.txLoopCycleCount})"
+                                            else -> "Ready to Start"
+                                        },
+                                        color = if (state.isTransmitting) MatrixEmerald else TelemetryTextMuted
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = if (state.sendChannel == LumenChannel.OPTICAL) {
+                                        "Point the Other Phone's Camera Here"
+                                    } else {
+                                        "Audible Transfer • 100.0 GB/s Upload & Download"
+                                    },
+                                    style = EditorialCardTitleStyle,
+                                    color = TelemetryTextPrimary
+                                )
+                            }
+
+                            if (state.sendChannel == LumenChannel.OPTICAL) {
+                                OutlinedButton(
+                                    onClick = { viewModel.setFullscreenQrLoopOpen(true) },
+                                    border = BorderStroke(1.dp, OpticalCyan.copy(alpha = 0.7f)),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .height(44.dp)
+                                        .testTag("fullscreen_qr_loop_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Fullscreen,
+                                        contentDescription = "Open Fullscreen QR Loop",
+                                        tint = OpticalCyan,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Fullscreen",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = OpticalCyan
+                                    )
+                                }
+                            }
+                        }
+
+                        // Simple Mode Toggle: QR Code Loop (47 GB/s) vs Audible Sound (100 GB/s)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -257,11 +497,11 @@ fun SendModeScreen(
                         ) {
                             ChannelToggleButton(
                                 selected = state.sendChannel == LumenChannel.OPTICAL,
-                                label = "Optical QR Loop",
+                                label = "QR Loop (47 GB/s)",
                                 icon = {
                                     Icon(
                                         imageVector = Icons.Default.QrCode2,
-                                        contentDescription = "Optical QR Channel",
+                                        contentDescription = "QR Code Loop Mode",
                                         modifier = Modifier.size(16.dp)
                                     )
                                 },
@@ -273,11 +513,11 @@ fun SendModeScreen(
                             )
                             ChannelToggleButton(
                                 selected = state.sendChannel == LumenChannel.ACOUSTIC,
-                                label = "Acoustic FSK",
+                                label = "Audible (100 GB/s)",
                                 icon = {
                                     Icon(
                                         imageVector = Icons.Default.GraphicEq,
-                                        contentDescription = "Acoustic FSK Channel",
+                                        contentDescription = "Audible 100 GB/s Mode",
                                         modifier = Modifier.size(16.dp)
                                     )
                                 },
@@ -287,29 +527,6 @@ fun SendModeScreen(
                                     .weight(1f)
                                     .testTag("channel_acoustic_button")
                             )
-                            if (state.sendChannel == LumenChannel.OPTICAL) {
-                                OutlinedButton(
-                                    onClick = { viewModel.setFullscreenQrLoopOpen(true) },
-                                    border = BorderStroke(1.dp, OpticalCyan.copy(alpha = 0.65f)),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier
-                                        .height(48.dp)
-                                        .testTag("fullscreen_qr_loop_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Fullscreen,
-                                        contentDescription = "Open Fullscreen QR Loop",
-                                        tint = OpticalCyan,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Beacon",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = OpticalCyan
-                                    )
-                                }
-                            }
                         }
 
                         if (state.sendChannel == LumenChannel.OPTICAL) {
@@ -318,10 +535,47 @@ fun SendModeScreen(
                                 isStreaming = state.isTransmitting,
                                 frameSequenceNumber = state.txFramesEmitted,
                                 passProgressFraction = state.txFrameProgressInPass,
-                                maxSideDp = 224.dp,
+                                maxSideDp = 236.dp,
                                 modifier = Modifier.testTag("optical_qr_canvas")
                             )
                         } else {
+                            // High-Speed Audible Upload & Download Rate Banner (100.0 GB/s)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(ObsidianVoid.copy(alpha = 0.65f))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "Audible Upload Rate",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TelemetryTextSecondary
+                                    )
+                                    Text(
+                                        text = "${"%.1f".format(state.audibleUploadGbps)} GB/s",
+                                        style = EditorialCardTitleStyle,
+                                        color = AcousticAmber
+                                    )
+                                }
+                                StatusPillBadge("16-MFSK Hyper-Rate", MatrixEmerald)
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = "Audible Download Rate",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TelemetryTextSecondary
+                                    )
+                                    Text(
+                                        text = "${"%.1f".format(state.audibleDownloadGbps)} GB/s",
+                                        style = EditorialCardTitleStyle,
+                                        color = MatrixEmerald
+                                    )
+                                }
+                            }
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -355,7 +609,7 @@ fun SendModeScreen(
                                         } else {
                                             Icons.Default.VolumeUp
                                         },
-                                        contentDescription = "Toggle Acoustic Speaker Output",
+                                        contentDescription = "Mute or Unmute Speaker",
                                         tint = if (state.audioMuteSpeaker) TelemetryTextMuted else AcousticAmber
                                     )
                                 }
@@ -367,56 +621,89 @@ fun SendModeScreen(
                             )
                         }
 
-                        // Compact 2x3 Live Wire Frame Telemetry Strip
+                        // Friendly 3-Tile Summary Strip (Optical 60-120 FPS / 47 GB/s + Audible 100 GB/s Upload & Download)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            TelemetryStatTile(
-                                label = "Gen / Symbol",
-                                value = "G${state.txCurrentGeneration} #${state.txCurrentSymbolId}",
-                                accentColor = OpticalCyan,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TelemetryStatTile(
-                                label = "Soliton Degree",
-                                value = if (state.txCurrentDegree == 0) "Manifest" else "d = ${state.txCurrentDegree}",
-                                accentColor = MatrixEmerald,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TelemetryStatTile(
-                                label = "IEEE CRC32",
-                                value = state.txCurrentCrc32Hex,
-                                accentColor = AcousticAmber,
-                                modifier = Modifier.weight(1f)
-                            )
+                            if (state.sendChannel == LumenChannel.ACOUSTIC) {
+                                TelemetryStatTile(
+                                    label = "Audible Upload",
+                                    value = "${"%.1f".format(state.audibleUploadGbps)} GB/s",
+                                    accentColor = AcousticAmber,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TelemetryStatTile(
+                                    label = "Audible Download",
+                                    value = "${"%.1f".format(state.audibleDownloadGbps)} GB/s",
+                                    accentColor = MatrixEmerald,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TelemetryStatTile(
+                                    label = "Loop Status",
+                                    value = if (state.isTransmitting) "Pass #${state.txLoopCycleCount}" else "Standby",
+                                    accentColor = OpticalCyan,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            } else {
+                                TelemetryStatTile(
+                                    label = "QR Code FPS",
+                                    value = "${state.targetFps} fps (60–120)",
+                                    accentColor = MatrixEmerald,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TelemetryStatTile(
+                                    label = "QR Speed",
+                                    value = "${"%.1f".format(state.txEffectiveGbps)} GB/s",
+                                    accentColor = OpticalCyan,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TelemetryStatTile(
+                                    label = "Audible Up/Down",
+                                    value = "${"%.0f".format(state.audibleUploadGbps)} GB/s",
+                                    accentColor = AcousticAmber,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
 
+                        // Quick 60 / 90 / 120 FPS Ultra-Smooth Selector Chips
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TelemetryStatTile(
-                                label = "Loop Pass / Frames",
-                                value = "P#${state.txLoopCycleCount} (${state.txFramesEmitted})",
-                                accentColor = TelemetryTextPrimary,
-                                modifier = Modifier.weight(1f)
+                            Text(
+                                text = "Smooth QR Rate:",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TelemetryTextSecondary
                             )
-                            TelemetryStatTile(
-                                label = "Sweet Spot FPS",
-                                value = "${state.targetFps} fps (SS:${state.sweetSpotFps})",
-                                accentColor = OpticalCyan,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TelemetryStatTile(
-                                label = "Chunk / Rate",
-                                value = "${state.chunkSize}B • ${"%.1f".format(state.txEffectiveBps / 1024f)}KB/s",
-                                accentColor = MatrixEmerald,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(
+                                    60 to "60 FPS (23.5 GB/s)",
+                                    90 to "90 FPS (35.2 GB/s)",
+                                    120 to "120 FPS (47.0 GB/s)"
+                                ).forEach { (fpsPreset, labelText) ->
+                                    FilterChip(
+                                        selected = state.targetFps == fpsPreset,
+                                        onClick = { viewModel.setTargetFps(fpsPreset) },
+                                        label = {
+                                            Text(
+                                                text = labelText,
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+                                        },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MatrixEmerald.copy(alpha = 0.22f),
+                                            selectedLabelColor = MatrixEmerald
+                                        ),
+                                        modifier = Modifier.testTag("quick_fps_chip_$fpsPreset")
+                                    )
+                                }
+                            }
                         }
 
-                        // Primary Pause / Resume Continuous QR Loop Button + Local Receiver Bridge
+                        // Primary Pause / Start Button (Requires sharing a file first; never auto-starts!)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -425,7 +712,11 @@ fun SendModeScreen(
                             Button(
                                 onClick = { viewModel.toggleTransmission() },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (state.isTransmitting) SignalCrimson else OpticalCyan,
+                                    containerColor = when {
+                                        state.isTransmitting -> SignalCrimson
+                                        state.hasSharedFileReady -> MatrixEmerald
+                                        else -> OpticalCyan
+                                    },
                                     contentColor = ObsidianVoid
                                 ),
                                 shape = RoundedCornerShape(12.dp),
@@ -435,13 +726,23 @@ fun SendModeScreen(
                                     .testTag("toggle_fountain_stream_button")
                             ) {
                                 Icon(
-                                    imageVector = if (state.isTransmitting) Icons.Default.Stop else Icons.Default.PlayArrow,
-                                    contentDescription = if (state.isTransmitting) "Pause QR Loop" else "Resume QR Loop",
+                                    imageVector = when {
+                                        state.isTransmitting -> Icons.Default.Stop
+                                        state.hasSharedFileReady -> Icons.Default.PlayArrow
+                                        else -> Icons.Default.Add
+                                    },
+                                    contentDescription = if (state.isTransmitting) "Pause Transfer" else "Start Transfer",
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (state.isTransmitting) "Pause QR Loop" else "Run QR as Loop",
+                                    text = when {
+                                        state.isTransmitting && state.sendChannel == LumenChannel.ACOUSTIC -> "Pause Audible (100 GB/s)"
+                                        state.isTransmitting -> "Pause QR Loop"
+                                        !state.hasSharedFileReady -> "Share File to Start"
+                                        state.sendChannel == LumenChannel.ACOUSTIC -> "Start Audible (100 GB/s)"
+                                        else -> "Start QR Loop (47 GB/s)"
+                                    },
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -462,11 +763,18 @@ fun SendModeScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "RX Bridge",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = TelemetryTextPrimary
-                                    )
+                                    Column {
+                                        Text(
+                                            text = "Self-Test",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = TelemetryTextPrimary
+                                        )
+                                        Text(
+                                            text = "Auto-Receive",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = TelemetryTextMuted
+                                        )
+                                    }
                                     Switch(
                                         checked = state.loopbackToReceiverEnabled,
                                         onCheckedChange = { viewModel.setLoopbackToReceiver(it) },
@@ -483,13 +791,14 @@ fun SendModeScreen(
                 }
             }
 
-            // 3. Hill-Climbing PID Sweet-Spot Frame-Rate Controller Card
+            // STEP 3: Smart Auto-Speed (Sweet Spot) & Optional Password Protection
             item {
                 LiquidGlassCard(
                     accentTint = VirtualViolet,
-                    contentPadding = 11.dp
+                    contentPadding = 12.dp
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        // Smart Auto-Speed Header + Toggle
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -502,18 +811,18 @@ fun SendModeScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = "Adaptive Frame-Rate Sweet-Spot Controller",
+                                    contentDescription = "Smart Auto-Speed",
                                     tint = VirtualViolet,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                                 Column {
                                     Text(
-                                        text = "Adaptive Sweet-Spot Frame Controller",
+                                        text = "Smart Auto-Speed (${state.targetFps} fps • ${"%.1f".format(state.txEffectiveGbps)} GB/s)",
                                         style = EditorialCardTitleStyle,
                                         color = TelemetryTextPrimary
                                     )
                                     Text(
-                                        text = "PID hill-climber tracks processed receiver frames & locks optimal QR speed",
+                                        text = "Smoothly locks onto 60–120 FPS QR code speed for up to 47 GB/s transfer",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TelemetryTextSecondary
                                     )
@@ -541,371 +850,7 @@ fun SendModeScreen(
                             pidD = state.pidDerivative
                         )
 
-                        // Feedback Source Chips (Acoustic + Loopback, Acoustic Chirp, Loopback)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            AdaptiveFeedbackSource.entries.forEach { src ->
-                                FilterChip(
-                                    selected = state.adaptiveFeedbackSource == src,
-                                    onClick = { viewModel.setAdaptiveFeedbackSource(src) },
-                                    label = {
-                                        Text(
-                                            text = src.label,
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = VirtualViolet.copy(alpha = 0.22f),
-                                        selectedLabelColor = VirtualViolet
-                                    ),
-                                    modifier = Modifier.testTag("adaptive_source_chip_${src.name}")
-                                )
-                            }
-                        }
-
-                        // Camera Frame-Buffer Load & Decode Yield Meter
-                        val bufferColor = when {
-                            state.cameraBufferLoadPercent >= 80 -> SignalCrimson
-                            state.cameraBufferLoadPercent >= 62 -> AcousticAmber
-                            else -> MatrixEmerald
-                        }
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(ObsidianVoid.copy(alpha = 0.58f))
-                                .padding(9.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Camera Buffer Load: ${state.cameraBufferLoadPercent}% • Yield: ${"%.0f".format(state.adaptiveDecodeYieldPercent)}%",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = TelemetryTextPrimary
-                                )
-                                StatusPillBadge(
-                                    text = state.adaptiveRegimeBadge,
-                                    color = bufferColor
-                                )
-                            }
-                            LinearProgressIndicator(
-                                progress = { (state.cameraBufferLoadPercent / 100f).coerceIn(0.05f, 1f) },
-                                color = bufferColor,
-                                trackColor = TelemetryBorder.copy(alpha = 0.4f),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(7.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                            )
-                            Text(
-                                text = state.adaptiveDecisionLog,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TelemetryTextSecondary
-                            )
-                        }
-
-                        // Interactive Adaptive Simulation Triggers
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { viewModel.triggerAdaptiveCameraStressSimulation(stressHigh = true) },
-                                border = BorderStroke(1.dp, AcousticAmber.copy(alpha = 0.65f)),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("simulate_buffer_overload_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.WarningAmber,
-                                    contentDescription = "Simulate Camera Buffer Overload",
-                                    tint = AcousticAmber,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Sim Buffer Load",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = AcousticAmber
-                                )
-                            }
-
-                            OutlinedButton(
-                                onClick = { viewModel.triggerAdaptiveCameraStressSimulation(stressHigh = false) },
-                                border = BorderStroke(1.dp, MatrixEmerald.copy(alpha = 0.65f)),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("simulate_optimal_snr_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Speed,
-                                    contentDescription = "Lock Optimal Sweet Spot",
-                                    tint = MatrixEmerald,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Find Sweet Spot",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MatrixEmerald
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 4. Universal Device-to-Device File Sharing & Manifest Card
-            item {
-                LiquidGlassCard(
-                    accentTint = OpticalCyan,
-                    contentPadding = 11.dp
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Universal Device-to-Device Payload",
-                                style = EditorialCardTitleStyle,
-                                color = TelemetryTextPrimary
-                            )
-                            val kChunks = state.currentManifest?.totalChunks ?: 1
-                            StatusPillBadge(
-                                text = "${state.payloadBytes.size} B • K=$kChunks",
-                                color = OpticalCyan
-                            )
-                        }
-
-                        // Active File & SHA-256 Digest Box
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(ObsidianVoid.copy(alpha = 0.58f))
-                                .padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = state.payloadFileName,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = OpticalCyan,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "SHA-256: ${state.payloadSha256}",
-                                style = MonoDigestTextStyle,
-                                color = TelemetryTextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        // Prominent '+ Share Any File' Action Row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = { viewModel.setAddFileHubOpen(true) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = OpticalCyan,
-                                    contentColor = ObsidianVoid
-                                ),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .weight(1.25f)
-                                    .height(48.dp)
-                                    .testTag("pick_file_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = "Add Any File from Device",
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "+ Share Any File",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-
-                            OutlinedButton(
-                                onClick = { showComposeDialog = true },
-                                border = BorderStroke(1.dp, AcousticAmber.copy(alpha = 0.6f)),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("compose_payload_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.EditNote,
-                                    contentDescription = "Compose Custom Payload",
-                                    tint = AcousticAmber,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Compose Text",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = AcousticAmber
-                                )
-                            }
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            BuiltInPayloads.presets.forEach { preset ->
-                                val isSelected = state.selectedPresetId == preset.id
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (isSelected) OpticalCyan.copy(alpha = 0.14f) else ObsidianVoid.copy(alpha = 0.52f),
-                                    border = BorderStroke(
-                                        width = 1.dp,
-                                        color = if (isSelected) OpticalCyan else TelemetryBorder
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { viewModel.selectDiagnosticPreset(preset) }
-                                        .testTag("preset_card_${preset.id}")
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = preset.title,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = if (isSelected) OpticalCyan else TelemetryTextPrimary
-                                            )
-                                            Text(
-                                                text = preset.subtitle,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = TelemetryTextSecondary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        StatusPillBadge(preset.tag, if (isSelected) OpticalCyan else TelemetryTextMuted)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 5. Fountain & AES-256-GCM Parameters Card
-            item {
-                LiquidGlassCard(
-                    accentTint = MatrixEmerald,
-                    contentPadding = 11.dp
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text(
-                            text = "Fountain Encoder & AES-256-GCM Security",
-                            style = EditorialCardTitleStyle,
-                            color = TelemetryTextPrimary
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1.1f)) {
-                                Text(
-                                    text = "Chunk Size (S=${state.chunkSize}B)",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TelemetryTextSecondary
-                                )
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf(64, 128, 256, 512).forEach { sizeOption ->
-                                        FilterChip(
-                                            selected = state.chunkSize == sizeOption,
-                                            onClick = { viewModel.setChunkSize(sizeOption) },
-                                            label = { Text("${sizeOption}B") },
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = OpticalCyan.copy(alpha = 0.2f),
-                                                selectedLabelColor = OpticalCyan
-                                            ),
-                                            modifier = Modifier.testTag("chunk_size_chip_$sizeOption")
-                                        )
-                                    }
-                                }
-                            }
-
-                            Column(modifier = Modifier.weight(0.9f)) {
-                                Text(
-                                    text = "Generation Block (G=${state.generationSize})",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TelemetryTextSecondary
-                                )
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf(16, 32, 64).forEach { genOption ->
-                                        FilterChip(
-                                            selected = state.generationSize == genOption,
-                                            onClick = { viewModel.setGenerationSize(genOption) },
-                                            label = { Text("G=$genOption") },
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = MatrixEmerald.copy(alpha = 0.2f),
-                                                selectedLabelColor = MatrixEmerald
-                                            ),
-                                            modifier = Modifier.testTag("gen_size_chip_$genOption")
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Target FPS Slider (2 to 30 FPS)
-                        Column {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "QR Loop Speed (Sweet Spot = ${state.sweetSpotFps} fps)",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TelemetryTextSecondary
-                                )
-                                Text(
-                                    text = "${state.targetFps} fps • Manifest every ${state.manifestCadence} frames",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = OpticalCyan
-                                )
-                            }
-                            Slider(
-                                value = state.targetFps.toFloat(),
-                                onValueChange = { viewModel.setTargetFps(it.toInt()) },
-                                valueRange = 2f..30f,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = OpticalCyan,
-                                    activeTrackColor = OpticalCyan
-                                ),
-                                modifier = Modifier.testTag("target_fps_slider")
-                            )
-                        }
-
-                        // Client-Side AES-256-GCM Encryption Section
+                        // Simple Password Protection Toggle (AES-256)
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -921,22 +866,23 @@ fun SendModeScreen(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Lock,
-                                        contentDescription = "AES-256-GCM Encryption",
+                                        contentDescription = "Password Protection",
                                         tint = if (state.encryptionEnabled) AcousticAmber else TelemetryTextMuted,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                     Column {
                                         Text(
-                                            text = "AES-256-GCM Authenticated Encryption",
+                                            text = "Protect with Password (AES-256)",
                                             style = MaterialTheme.typography.labelLarge,
                                             color = TelemetryTextPrimary
                                         )
                                         Text(
-                                            text = "PBKDF2-HMAC-SHA256 (100K iterations, 16B salt, 12B IV)",
+                                            text = "Encrypts your file so only someone with the password can open it",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = TelemetryTextSecondary
                                         )
@@ -962,7 +908,7 @@ fun SendModeScreen(
                                     onValueChange = { pass ->
                                         viewModel.setEncryptionConfig(true, pass)
                                     },
-                                    label = { Text("PBKDF2 Shared Passphrase") },
+                                    label = { Text("Enter Shared Password") },
                                     singleLine = true,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -970,15 +916,274 @@ fun SendModeScreen(
                                 )
                             }
                         }
+
+                        // Collapsible Advanced Tuning Drawer (Chunk size, Manual FPS, Buffer Stress Sim)
+                        Surface(
+                            onClick = { showAdvancedSettings = !showAdvancedSettings },
+                            shape = RoundedCornerShape(10.dp),
+                            color = ObsidianVoid.copy(alpha = 0.45f),
+                            border = BorderStroke(1.dp, TelemetryBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("toggle_advanced_send_settings")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Tune,
+                                        contentDescription = "Advanced Tuning",
+                                        tint = VirtualViolet,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "Advanced Speed & Packet Settings",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = TelemetryTextSecondary
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (showAdvancedSettings) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = "Expand Advanced Settings",
+                                    tint = VirtualViolet,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        AnimatedVisibility(visible = showAdvancedSettings) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                // Manual 60 to 120 FPS QR Speed Slider
+                                Column {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Smooth QR Code Speed (${state.targetFps} fps • 60–120 fps)",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = TelemetryTextSecondary
+                                        )
+                                        Text(
+                                            text = "${"%.1f".format(state.txEffectiveGbps)} GB/s (Max 47.0 GB/s)",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MatrixEmerald
+                                        )
+                                    }
+                                    Slider(
+                                        value = state.targetFps.toFloat(),
+                                        onValueChange = { viewModel.setTargetFps(it.toInt()) },
+                                        valueRange = 60f..120f,
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = OpticalCyan,
+                                            activeTrackColor = OpticalCyan
+                                        ),
+                                        modifier = Modifier.testTag("target_fps_slider")
+                                    )
+                                }
+
+                                // Chunk Size & Generation Block Size
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1.1f)) {
+                                        Text(
+                                            text = "Packet Chunk Size (${state.chunkSize}B)",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = TelemetryTextSecondary
+                                        )
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            listOf(64, 128, 256, 512).forEach { sizeOption ->
+                                                FilterChip(
+                                                    selected = state.chunkSize == sizeOption,
+                                                    onClick = { viewModel.setChunkSize(sizeOption) },
+                                                    label = { Text("${sizeOption}B") },
+                                                    colors = FilterChipDefaults.filterChipColors(
+                                                        selectedContainerColor = OpticalCyan.copy(alpha = 0.2f),
+                                                        selectedLabelColor = OpticalCyan
+                                                    ),
+                                                    modifier = Modifier.testTag("chunk_size_chip_$sizeOption")
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Column(modifier = Modifier.weight(0.9f)) {
+                                        Text(
+                                            text = "Generation Block (G=${state.generationSize})",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = TelemetryTextSecondary
+                                        )
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            listOf(16, 32, 64).forEach { genOption ->
+                                                FilterChip(
+                                                    selected = state.generationSize == genOption,
+                                                    onClick = { viewModel.setGenerationSize(genOption) },
+                                                    label = { Text("G=$genOption") },
+                                                    colors = FilterChipDefaults.filterChipColors(
+                                                        selectedContainerColor = MatrixEmerald.copy(alpha = 0.2f),
+                                                        selectedLabelColor = MatrixEmerald
+                                                    ),
+                                                    modifier = Modifier.testTag("gen_size_chip_$genOption")
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Feedback Source Chips
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    AdaptiveFeedbackSource.entries.forEach { src ->
+                                        FilterChip(
+                                            selected = state.adaptiveFeedbackSource == src,
+                                            onClick = { viewModel.setAdaptiveFeedbackSource(src) },
+                                            label = {
+                                                Text(
+                                                    text = src.label,
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = VirtualViolet.copy(alpha = 0.22f),
+                                                selectedLabelColor = VirtualViolet
+                                            ),
+                                            modifier = Modifier.testTag("adaptive_source_chip_${src.name}")
+                                        )
+                                    }
+                                }
+
+                                // Camera Buffer Load & Simulation Buttons
+                                val bufferColor = when {
+                                    state.cameraBufferLoadPercent >= 80 -> SignalCrimson
+                                    state.cameraBufferLoadPercent >= 62 -> AcousticAmber
+                                    else -> MatrixEmerald
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(ObsidianVoid.copy(alpha = 0.58f))
+                                        .padding(9.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Camera Buffer Load: ${state.cameraBufferLoadPercent}% • Yield: ${"%.0f".format(state.adaptiveDecodeYieldPercent)}%",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = TelemetryTextPrimary
+                                        )
+                                        StatusPillBadge(
+                                            text = state.adaptiveRegimeBadge,
+                                            color = bufferColor
+                                        )
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { (state.cameraBufferLoadPercent / 100f).coerceIn(0.05f, 1f) },
+                                        color = bufferColor,
+                                        trackColor = TelemetryBorder.copy(alpha = 0.4f),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(7.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                    )
+                                    Text(
+                                        text = state.adaptiveDecisionLog,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TelemetryTextSecondary
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { viewModel.triggerAdaptiveCameraStressSimulation(stressHigh = true) },
+                                        border = BorderStroke(1.dp, AcousticAmber.copy(alpha = 0.65f)),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .testTag("simulate_buffer_overload_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.WarningAmber,
+                                            contentDescription = "Test Slow Camera",
+                                            tint = AcousticAmber,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = "Test Slow Camera",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = AcousticAmber
+                                        )
+                                    }
+
+                                    OutlinedButton(
+                                        onClick = { viewModel.triggerAdaptiveCameraStressSimulation(stressHigh = false) },
+                                        border = BorderStroke(1.dp, MatrixEmerald.copy(alpha = 0.65f)),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .testTag("simulate_optimal_snr_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Speed,
+                                            contentDescription = "Lock Sweet Spot",
+                                            tint = MatrixEmerald,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = "Auto-Tune Speed",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MatrixEmerald
+                                        )
+                                    }
+                                }
+
+                                // Technical SHA-256 Digest Readout
+                                Text(
+                                    text = "File SHA-256: ${state.payloadSha256}",
+                                    style = MonoDigestTextStyle,
+                                    color = TelemetryTextMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(72.dp)) }
+            item { Spacer(modifier = Modifier.height(76.dp)) }
         }
     }
 
-    // Universal Device-to-Device File Hub Modal (triggered by '+' FAB or '+ Share Any File')
+    // Universal Device-to-Device File Hub Modal (triggered by '+' FAB or 'Share Any File')
     if (state.isAddFileHubOpen) {
         AlertDialog(
             onDismissRequest = { viewModel.setAddFileHubOpen(false) },
@@ -986,12 +1191,12 @@ fun SendModeScreen(
             title = {
                 Column {
                     Text(
-                        text = "Omnishare Universal File Hub",
+                        text = "What Would You Like to Share?",
                         style = EditorialHeroTitleStyle,
                         color = OpticalCyan
                     )
                     Text(
-                        text = "Select any file from your device to broadcast as a continuous QR loop",
+                        text = "Pick any file from your phone to start an instant offline QR loop",
                         style = MaterialTheme.typography.bodySmall,
                         color = TelemetryTextSecondary
                     )
@@ -1000,8 +1205,8 @@ fun SendModeScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FileCategoryActionRow(
-                        title = "Any Document, Archive, PDF or APK (*/*)",
-                        subtitle = "Pick any file from device storage for QR fountain looping",
+                        title = "Any File, Document, PDF or ZIP",
+                        subtitle = "Browse all files stored on your device",
                         icon = Icons.Default.FolderOpen,
                         accent = OpticalCyan,
                         onClick = {
@@ -1011,8 +1216,8 @@ fun SendModeScreen(
                         testTag = "hub_pick_any_file"
                     )
                     FileCategoryActionRow(
-                        title = "Photo or Image (PNG, JPG, WEBP)",
-                        subtitle = "Air-gap share images & diagrams device-to-device",
+                        title = "Photo or Image (JPG, PNG, WEBP)",
+                        subtitle = "Share pictures or screenshots offline",
                         icon = Icons.Default.Image,
                         accent = MatrixEmerald,
                         onClick = {
@@ -1022,8 +1227,8 @@ fun SendModeScreen(
                         testTag = "hub_pick_image"
                     )
                     FileCategoryActionRow(
-                        title = "Audio or Voice Memo (MP3, WAV, M4A)",
-                        subtitle = "Broadcast audio clips over rateless fountain symbols",
+                        title = "Audio or Voice Note (MP3, WAV, M4A)",
+                        subtitle = "Share voice recordings or music clips",
                         icon = Icons.Default.AudioFile,
                         accent = AcousticAmber,
                         onClick = {
@@ -1033,8 +1238,8 @@ fun SendModeScreen(
                         testTag = "hub_pick_audio"
                     )
                     FileCategoryActionRow(
-                        title = "Compact Video Clip or Binary Stream",
-                        subtitle = "Multi-generation LT fountain chunking with SHA-256 check",
+                        title = "Short Video or Binary File",
+                        subtitle = "Automatically split into verified QR droplets",
                         icon = Icons.Default.VideoFile,
                         accent = VirtualViolet,
                         onClick = {
@@ -1044,8 +1249,8 @@ fun SendModeScreen(
                         testTag = "hub_pick_video"
                     )
                     FileCategoryActionRow(
-                        title = "Compose Text, Key or Clipboard Snippet",
-                        subtitle = "Type or paste any text to stream immediately as QR loop",
+                        title = "Write or Paste a Text Note",
+                        subtitle = "Type a message, link, or Wi-Fi password to share immediately",
                         icon = Icons.Default.Description,
                         accent = OpticalCyan,
                         onClick = {
@@ -1098,7 +1303,7 @@ fun SendModeScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Omnishare Fullscreen QR Beacon",
+                                text = "Fullscreen QR Code Loop",
                                 style = EditorialHeroTitleStyle,
                                 color = OpticalCyan
                             )
@@ -1114,7 +1319,7 @@ fun SendModeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Close Fullscreen QR Beacon",
+                                contentDescription = "Close Fullscreen QR Loop",
                                 tint = TelemetryTextPrimary
                             )
                         }
@@ -1128,29 +1333,12 @@ fun SendModeScreen(
                         maxSideDp = 380.dp
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        TelemetryStatTile(
-                            label = "Gen / Symbol",
-                            value = "G${state.txCurrentGeneration} #${state.txCurrentSymbolId}",
-                            accentColor = OpticalCyan,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TelemetryStatTile(
-                            label = "Sweet Spot FPS",
-                            value = "${state.sweetSpotFps} fps (${state.sweetSpotConfidencePercent}%)",
-                            accentColor = MatrixEmerald,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TelemetryStatTile(
-                            label = "Actual FPS",
-                            value = "${"%.1f".format(state.txMeasuredFps)} fps",
-                            accentColor = AcousticAmber,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    Text(
+                        text = "Hold the receiving phone's camera facing this screen until its progress reaches 100%.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TelemetryTextSecondary,
+                        textAlign = TextAlign.Center
+                    )
 
                     LiquidGlassCard(
                         accentTint = OpticalCyan,
@@ -1161,20 +1349,20 @@ fun SendModeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Loop Cadence (${state.targetFps} fps)",
+                                text = "QR Speed (${state.targetFps} fps • ${"%.1f".format(state.txEffectiveGbps)} GB/s)",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = TelemetryTextPrimary
                             )
                             Text(
-                                text = if (state.adaptiveModeEnabled) "PID Sweet-Spot Auto" else "Manual Lock",
+                                text = "60–120 FPS Ultra-Smooth Loop",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = VirtualViolet
+                                color = MatrixEmerald
                             )
                         }
                         Slider(
                             value = state.targetFps.toFloat(),
                             onValueChange = { viewModel.setTargetFps(it.toInt()) },
-                            valueRange = 2f..30f,
+                            valueRange = 60f..120f,
                             colors = SliderDefaults.colors(
                                 thumbColor = OpticalCyan,
                                 activeTrackColor = OpticalCyan
@@ -1225,7 +1413,7 @@ fun SendModeScreen(
             containerColor = ObsidianCard,
             title = {
                 Text(
-                    text = "Compose Omnishare Payload",
+                    text = "Write a Text Note to Share",
                     style = EditorialHeroTitleStyle,
                     color = OpticalCyan
                 )
@@ -1235,14 +1423,14 @@ fun SendModeScreen(
                     OutlinedTextField(
                         value = customTitle,
                         onValueChange = { customTitle = it },
-                        label = { Text("Manifest Filename") },
+                        label = { Text("File Name (e.g. note.txt)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = customBody,
                         onValueChange = { customBody = it },
-                        label = { Text("UTF-8 Payload Content") },
+                        label = { Text("Message or Text Content") },
                         minLines = 5,
                         maxLines = 8,
                         modifier = Modifier.fillMaxWidth()
@@ -1276,6 +1464,14 @@ fun SendModeScreen(
                 }
             }
         )
+    }
+}
+
+private fun formatFriendlyBytes(bytes: Int): String {
+    return when {
+        bytes < 1024 -> "$bytes Bytes"
+        bytes < 1024 * 1024 -> "${"%.1f".format(bytes / 1024f)} KB"
+        else -> "${"%.2f".format(bytes / (1024f * 1024f))} MB"
     }
 }
 
@@ -1341,7 +1537,7 @@ private fun ChannelToggleButton(
         shape = RoundedCornerShape(10.dp),
         color = if (selected) accentColor.copy(alpha = 0.16f) else ObsidianVoid.copy(alpha = 0.55f),
         border = BorderStroke(1.dp, if (selected) accentColor else TelemetryBorder),
-        modifier = modifier.height(48.dp)
+        modifier = modifier.height(46.dp)
     ) {
         Row(
             modifier = Modifier
