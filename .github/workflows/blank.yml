@@ -17,23 +17,32 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools platforms;android-36 platforms;android-36.1 build-tools;36.0.0"
-
-      - name: Verify Android SDK Platform 36, 36.1 & Build Tools
+      - name: Set up Android SDK & Accept Licenses
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install "platform-tools" "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          export ANDROID_HOME="$SDK_ROOT"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+
+          SDKMANAGER_BIN=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -z "$SDKMANAGER_BIN" ]; then
+            SDKMANAGER_BIN=$(which sdkmanager)
+          fi
+          echo "Using sdkmanager: $SDKMANAGER_BIN"
+          echo "$(dirname "$SDKMANAGER_BIN")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+
+          yes | "$SDKMANAGER_BIN" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER_BIN" --install "platform-tools" "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0"
 
       - name: Ensure Gradle Wrapper Executable
         run: |
@@ -42,7 +51,7 @@ jobs:
           fi
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: wrapper
           validate-wrappers: false
@@ -107,8 +116,13 @@ jobs:
             cp "$RELEASE_APK" dist-apk/Omnishare-release-signed.apk
           fi
           cd dist-apk
-          sha256sum *.apk > SHA256SUMS.txt
-          ls -lh
+          if ls *.apk 1> /dev/null 2>&1; then
+            sha256sum *.apk > SHA256SUMS.txt
+            ls -lh
+          else
+            echo "ERROR: No APK files were produced!"
+            exit 1
+          fi
 
       - name: Upload Omnishare APK Artifacts
         uses: actions/upload-artifact@v4
