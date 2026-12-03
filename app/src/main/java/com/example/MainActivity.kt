@@ -31,9 +31,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Science
@@ -147,28 +148,65 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                if (currentUser == null) {
-                    AuthScreen()
-                } else {
-                    val uid = currentUser!!.uid
-                    key(uid) {
-                        val viewModel: LumenViewModel = viewModel(
-                            key = uid,
-                            factory = LumenViewModel.provideFactory(context, uid)
-                        )
-                        // Handle any file or text shared into Omnishare via Android OS Share Sheet (ACTION_SEND)
-                        LaunchedEffect(intent, uid) {
-                            viewModel.handleIncomingShareIntent(context, intent)
+                var showOptionalCloudSignInModal by rememberSaveable { mutableStateOf(false) }
+                val uid = currentUser?.uid
+                val vmKey = uid ?: "airgapped_local_mode"
+
+                key(vmKey) {
+                    val viewModel: LumenViewModel = viewModel(
+                        key = vmKey,
+                        factory = LumenViewModel.provideFactory(context, uid)
+                    )
+                    // Handle any file or text shared into Omnishare via Android OS Share Sheet (ACTION_SEND)
+                    LaunchedEffect(intent, vmKey) {
+                        viewModel.handleIncomingShareIntent(context, intent)
+                    }
+                    LumenLinkAppShell(
+                        viewModel = viewModel,
+                        isCloudSignedIn = currentUser != null,
+                        onOpenCloudSyncSignIn = { showOptionalCloudSignInModal = true },
+                        onSignOut = {
+                            coroutineScope.launch {
+                                signOut(context, credentialManager)
+                            }
                         }
-                        LumenLinkAppShell(
-                            viewModel = viewModel,
-                            onSignOut = {
-                                coroutineScope.launch {
-                                    signOut(context, credentialManager)
+                    )
+                }
+
+                if (showOptionalCloudSignInModal && currentUser == null) {
+                    AlertDialog(
+                        onDismissRequest = { showOptionalCloudSignInModal = false },
+                        containerColor = ObsidianCard,
+                        title = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Optional Cloud Ledger Sync",
+                                    style = EditorialHeroTitleStyle,
+                                    color = OpticalCyan
+                                )
+                                IconButton(
+                                    onClick = { showOptionalCloudSignInModal = false },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Close",
+                                        tint = TelemetryTextSecondary
+                                    )
                                 }
                             }
-                        )
-                    }
+                        },
+                        text = {
+                            Box(modifier = Modifier.height(460.dp)) {
+                                AuthScreen()
+                            }
+                        },
+                        confirmButton = {}
+                    )
                 }
             }
         }
@@ -178,6 +216,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun LumenLinkAppShell(
     viewModel: LumenViewModel,
+    isCloudSignedIn: Boolean = false,
+    onOpenCloudSyncSignIn: () -> Unit = {},
     onSignOut: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -203,8 +243,10 @@ fun LumenLinkAppShell(
                         effectiveGbps = state.txEffectiveGbps,
                         rxSolvePercent = (state.rxSolveFraction * 100f).toInt(),
                         statusBannerMessage = state.statusBannerMessage,
+                        isCloudSignedIn = isCloudSignedIn,
                         onSelectTab = { viewModel.selectTab(it) },
                         onOpenHelp = { showHowItWorksDialog = true },
+                        onOpenCloudSyncSignIn = onOpenCloudSyncSignIn,
                         onSignOut = onSignOut,
                         onDismissBanner = { viewModel.dismissStatusBanner() }
                     )
@@ -394,8 +436,10 @@ private fun LumenTopTelemetryBar(
     effectiveGbps: Float,
     rxSolvePercent: Int,
     statusBannerMessage: String?,
+    isCloudSignedIn: Boolean,
     onSelectTab: (LumenTab) -> Unit,
     onOpenHelp: () -> Unit,
+    onOpenCloudSyncSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onDismissBanner: () -> Unit
 ) {
@@ -472,18 +516,34 @@ private fun LumenTopTelemetryBar(
                         modifier = Modifier.size(20.dp)
                     )
                 }
-                IconButton(
-                    onClick = onSignOut,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("sign_out_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Logout,
-                        contentDescription = "Sign Out",
-                        tint = TelemetryTextSecondary,
-                        modifier = Modifier.size(19.dp)
-                    )
+                if (isCloudSignedIn) {
+                    IconButton(
+                        onClick = onSignOut,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .testTag("sign_out_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CloudDone,
+                            contentDescription = "Cloud Sync Active (Tap to Sign Out)",
+                            tint = MatrixEmerald,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                } else {
+                    IconButton(
+                        onClick = onOpenCloudSyncSignIn,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .testTag("optional_cloud_sync_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CloudOff,
+                            contentDescription = "Air-Gapped Local Mode (Tap for Optional Cloud Sync)",
+                            tint = TelemetryTextMuted,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                 }
             }
         }
