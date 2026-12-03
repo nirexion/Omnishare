@@ -45,8 +45,8 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VideoFile
-import androidx.compose.material.icons.filled.VolumeOff
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -605,9 +605,9 @@ fun SendModeScreen(
                                 ) {
                                     Icon(
                                         imageVector = if (state.audioMuteSpeaker) {
-                                            Icons.Default.VolumeOff
+                                            Icons.AutoMirrored.Filled.VolumeOff
                                         } else {
-                                            Icons.Default.VolumeUp
+                                            Icons.AutoMirrored.Filled.VolumeUp
                                         },
                                         contentDescription = "Mute or Unmute Speaker",
                                         tint = if (state.audioMuteSpeaker) TelemetryTextMuted else AcousticAmber

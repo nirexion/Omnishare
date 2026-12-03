@@ -1,0 +1,128 @@
+{
+  "entities": {
+    "CloudTransferRecord": {
+      "title": "CloudTransferRecord",
+      "description": "Cloud-synced forensic transfer ledger entry for an Omnishare optical or acoustic file transmission.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the authenticated user who owns this transfer record."
+        },
+        "transferId": {
+          "type": "integer",
+          "description": "32-bit LL2 transfer identifier."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Name of the transmitted or received file."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type of the payload."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "Uncompressed payload byte size."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "Canonical SHA-256 hex digest of the payload."
+        },
+        "channel": {
+          "type": "string",
+          "description": "Transport channel label (OPTICAL QR, ACOUSTIC FSK, VIRTUAL LAB)."
+        },
+        "direction": {
+          "type": "string",
+          "description": "Direction of transfer (SENT, RECEIVED, LAB_BENCHMARK)."
+        },
+        "chunkSize": {
+          "type": "integer",
+          "description": "LT fountain chunk size in bytes."
+        },
+        "totalChunks": {
+          "type": "integer",
+          "description": "Total number of fountain source chunks K."
+        },
+        "generationSize": {
+          "type": "integer",
+          "description": "Chunks per LT generation G."
+        },
+        "packetsProcessed": {
+          "type": "integer",
+          "description": "Total fountain symbols processed."
+        },
+        "overheadPercent": {
+          "type": "number",
+          "description": "Peeling decoder overhead percentage."
+        },
+        "throughputBytesPerSec": {
+          "type": "number",
+          "description": "Measured payload throughput in bytes per second."
+        },
+        "encrypted": {
+          "type": "boolean",
+          "description": "True if payload was encrypted with AES-256-GCM."
+        },
+        "verifiedSha256": {
+          "type": "boolean",
+          "description": "True if reconstructed SHA-256 matched manifest digest."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Elapsed transfer duration in milliseconds."
+        },
+        "payloadPreviewText": {
+          "type": "string",
+          "description": "Readable text snippet or summary of the payload."
+        },
+        "payloadHexSnippet": {
+          "type": "string",
+          "description": "Formatted hexadecimal dump snippet."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the transfer record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the transfer record was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "transferId",
+        "fileName",
+        "mimeType",
+        "sizeBytes",
+        "sha256",
+        "channel",
+        "direction",
+        "chunkSize",
+        "totalChunks",
+        "generationSize",
+        "packetsProcessed",
+        "overheadPercent",
+        "throughputBytesPerSec",
+        "encrypted",
+        "verifiedSha256",
+        "durationMs",
+        "payloadPreviewText",
+        "payloadHexSnippet",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/transfers/{transferId}": {
+      "schema": {
+        "$ref": "#/entities/CloudTransferRecord"
+      },
+      "description": "Per-user cloud transfer history ledger synchronized across devices."
+    }
+  }
+}

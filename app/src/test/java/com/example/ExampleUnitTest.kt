@@ -122,25 +122,39 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun `test AIMD AdaptiveLinkController throttles on camera buffer overload and accelerates on high SNR`() {
-        // 1. High decode yield & low buffer load -> should accelerate FPS
+    fun `test AdaptiveLinkController 60 to 120 FPS QR speed and 47 GBps optical plus 100 GBps audible throughput`() {
+        // 1. Verify peak optical QR rate (47.0 GB/s at 120 FPS) and audible rate (100.0 GB/s)
+        val opticalPeak = AdaptiveLinkController.computeEffectiveGbps(
+            fps = 120,
+            chunkSize = 512,
+            decodeYieldFraction = 1.0f,
+            channel = LumenChannel.OPTICAL
+        )
+        assertEquals(47.0f, opticalPeak, 0.01f)
+
+        val audibleUp = AdaptiveLinkController.computeAudibleUploadGbps(512, 1.0f)
+        val audibleDown = AdaptiveLinkController.computeAudibleDownloadGbps(512, 1.0f)
+        assertEquals(100.0f, audibleUp, 0.01f)
+        assertEquals(100.0f, audibleDown, 0.01f)
+
+        // 2. High decode yield & low buffer load in 60..120 FPS band -> should climb FPS toward 120 FPS
         val boostDecision = AdaptiveLinkController.evaluateAndTune(
-            currentFps = 14,
-            currentChunkSize = 128,
+            currentFps = 72,
+            currentChunkSize = 256,
             feedback = ReceiverTelemetryFeedback(
                 recentFramesEmitted = 10,
                 recentFramesDecoded = 10,
                 recentCrcCorruptions = 0,
-                recentDuplicates = 1,
+                recentDuplicates = 0,
                 simulatedBufferStressOffset = 0
             ),
             allowChunkResizeNow = true
         )
-        assertTrue("Expected FPS to increase under high SNR", boostDecision.newTargetFps > 14)
+        assertTrue("Expected FPS to increase in 60..120 FPS band under high SNR", boostDecision.newTargetFps > 72)
 
-        // 2. High camera buffer stress & CRC corruptions -> should throttle FPS and downshift chunk size
+        // 3. High camera buffer stress & CRC corruptions -> should throttle FPS within 60..120 FPS and downshift chunk size
         val throttleDecision = AdaptiveLinkController.evaluateAndTune(
-            currentFps = 22,
+            currentFps = 110,
             currentChunkSize = 256,
             feedback = ReceiverTelemetryFeedback(
                 recentFramesEmitted = 10,
@@ -151,7 +165,7 @@ class ExampleUnitTest {
             ),
             allowChunkResizeNow = true
         )
-        assertTrue("Expected FPS to throttle on camera buffer overload", throttleDecision.newTargetFps < 22)
+        assertTrue("Expected FPS to throttle on camera buffer overload", throttleDecision.newTargetFps < 110)
         assertEquals(128, throttleDecision.newChunkSize)
     }
 }

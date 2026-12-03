@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.BuiltInPayloads
 import com.example.data.DiagnosticPayloadPreset
+import com.example.data.FirestoreTransferRepository
 import com.example.data.LumenDatabase
 import com.example.data.TransferHistoryRepository
 import com.example.data.TransferRecordEntity
@@ -38,6 +39,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -194,18 +197,40 @@ data class LumenUiState(
 )
 
 class LumenViewModel(
-    private val repository: TransferHistoryRepository
+    private val repository: TransferHistoryRepository,
+    private val firestoreRepository: FirestoreTransferRepository? = null,
+    private val currentUserId: String? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LumenUiState())
     val uiState: StateFlow<LumenUiState> = _uiState.asStateFlow()
 
-    val historyRecords: StateFlow<List<TransferRecordEntity>> = repository.allRecords
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+    private val cloudRecordsFlow = if (firestoreRepository != null && !currentUserId.isNullOrBlank()) {
+        firestoreRepository.observeUserTransfers(currentUserId)
+    } else {
+        flowOf(emptyList())
+    }
+
+    val historyRecords: StateFlow<List<TransferRecordEntity>> = combine(
+        repository.allRecords,
+        cloudRecordsFlow
+    ) { localList, cloudList ->
+        (cloudList + localList)
+            .distinctBy { it.transferId }
+            .sortedByDescending { it.timestamp }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    private suspend fun persistTransferRecord(record: TransferRecordEntity) {
+        repository.saveRecord(record)
+        val uid = currentUserId
+        if (firestoreRepository != null && !uid.isNullOrBlank()) {
+            firestoreRepository.saveTransferToCloud(uid, record)
+        }
+    }
 
     private var transmitJob: Job? = null
     private var acousticRecordJob: Job? = null
@@ -735,7 +760,7 @@ class LumenViewModel(
 
         if (logHistoryEntry) {
             viewModelScope.launch(Dispatchers.IO) {
-                repository.saveRecord(
+                persistTransferRecord(
                     TransferRecordEntity(
                         transferId = manifest.transferId,
                         fileName = manifest.name,
@@ -1343,7 +1368,7 @@ class LumenViewModel(
 
         viewModelScope.launch(Dispatchers.IO) {
             val throughput = (trimmed.size * 1000f) / durationMs.toFloat()
-            repository.saveRecord(
+            persistTransferRecord(
                 TransferRecordEntity(
                     transferId = manifest.transferId,
                     fileName = manifest.name,
@@ -1548,7 +1573,7 @@ class LumenViewModel(
                 )
             }
 
-            repository.saveRecord(
+            persistTransferRecord(
                 TransferRecordEntity(
                     transferId = transferId,
                     fileName = manifest.name,
@@ -1591,7 +1616,12 @@ class LumenViewModel(
 
     fun deleteHistoryRecord(id: Long) {
         viewModelScope.launch(Dispatchers.IO) {
+            val matching = historyRecords.value.firstOrNull { it.id == id || it.transferId == id }
             repository.deleteById(id)
+            val uid = currentUserId
+            if (firestoreRepository != null && !uid.isNullOrBlank() && matching != null) {
+                firestoreRepository.deleteTransferFromCloud(uid, matching.transferId)
+            }
             _uiState.update { state ->
                 if (state.selectedHistoryRecord?.id == id) {
                     state.copy(selectedHistoryRecord = null)
@@ -1604,11 +1634,18 @@ class LumenViewModel(
 
     fun clearAllHistory() {
         viewModelScope.launch(Dispatchers.IO) {
+            val existing = historyRecords.value
             repository.clearAll()
+            val uid = currentUserId
+            if (firestoreRepository != null && !uid.isNullOrBlank()) {
+                existing.forEach { rec ->
+                    firestoreRepository.deleteTransferFromCloud(uid, rec.transferId)
+                }
+            }
             _uiState.update {
                 it.copy(
                     selectedHistoryRecord = null,
-                    statusBannerMessage = "Purged local forensic transfer ledger."
+                    statusBannerMessage = "Purged forensic transfer ledger from device & cloud."
                 )
             }
         }
@@ -1623,6 +1660,7 @@ class LumenViewModel(
         _uiState.update {
             it.copy(
                 currentTab = LumenTab.SEND,
+                hasSharedFileReady = true,
                 payloadFileName = record.fileName,
                 payloadMimeType = record.mimeType,
                 payloadBytes = bytes,
@@ -1734,13 +1772,21 @@ class LumenViewModel(
             return sb.toString().trimEnd()
         }
 
-        fun provideFactory(context: Context): ViewModelProvider.Factory =
+        fun provideFactory(
+            context: Context,
+            userId: String? = null
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     val db = LumenDatabase.getInstance(context)
                     val repo = TransferHistoryRepository(db.transferRecordDao())
-                    return LumenViewModel(repo) as T
+                    val cloudRepo = FirestoreTransferRepository(context)
+                    return LumenViewModel(
+                        repository = repo,
+                        firestoreRepository = cloudRepo,
+                        currentUserId = userId
+                    ) as T
                 }
             }
     }

@@ -73,7 +73,7 @@ abstract class LumenDatabase : RoomDatabase() {
                     LumenDatabase::class.java,
                     "lumen_forensic_ledger.db"
                 )
-                    .fallbackToDestructiveMigration()
+                    .fallbackToDestructiveMigration(true)
                     .build()
                     .also { INSTANCE = it }
             }

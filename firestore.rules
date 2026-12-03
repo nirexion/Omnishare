@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTransferRecord(data, userId) {
+      let requiredKeys = [
+        'userId',
+        'transferId',
+        'fileName',
+        'mimeType',
+        'sizeBytes',
+        'sha256',
+        'channel',
+        'direction',
+        'chunkSize',
+        'totalChunks',
+        'generationSize',
+        'packetsProcessed',
+        'overheadPercent',
+        'throughputBytesPerSec',
+        'encrypted',
+        'verifiedSha256',
+        'durationMs',
+        'payloadPreviewText',
+        'payloadHexSnippet',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.userId is string && data.userId == userId
+        && data.transferId is int && data.transferId >= 0
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 256
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 128
+        && data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 104857600
+        && data.sha256 is string && data.sha256.size() >= 8 && data.sha256.size() <= 128
+        && data.channel is string && data.channel.size() >= 1 && data.channel.size() <= 64
+        && data.direction is string && data.direction in ['SENT', 'RECEIVED', 'LAB_BENCHMARK']
+        && data.chunkSize is int && data.chunkSize >= 16 && data.chunkSize <= 4096
+        && data.totalChunks is int && data.totalChunks >= 1 && data.totalChunks <= 1000000
+        && data.generationSize is int && data.generationSize >= 1 && data.generationSize <= 1024
+        && data.packetsProcessed is int && data.packetsProcessed >= 0 && data.packetsProcessed <= 10000000
+        && (data.overheadPercent is int || data.overheadPercent is float) && data.overheadPercent >= 0
+        && (data.throughputBytesPerSec is int || data.throughputBytesPerSec is float) && data.throughputBytesPerSec >= 0
+        && data.encrypted is bool
+        && data.verifiedSha256 is bool
+        && data.durationMs is int && data.durationMs >= 0
+        && data.payloadPreviewText is string && data.payloadPreviewText.size() <= 2000
+        && data.payloadHexSnippet is string && data.payloadHexSnippet.size() <= 2000
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/transfers/{transferId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(transferId)
+        && isValidTransferRecord(incoming(), userId);
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(transferId)
+        && isValidTransferRecord(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isOwner(userId);
+    }
+  }
+}
