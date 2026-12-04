@@ -17,4 +17,7 @@
     <string name="action_clear_history">Clear All</string>
     <string name="status_airgapped">100% Offline • No Internet Needed</string>
     <string name="encryption_label">Password Protection (AES-256)</string>
+
+    <!-- Replace with the OAuth 2.0 Web application client ID from Google Cloud/Firebase. -->
+    <string name="default_web_client_id" translatable="false">YOUR_WEB_CLIENT_ID.apps.googleusercontent.com</string>
 </resources>
