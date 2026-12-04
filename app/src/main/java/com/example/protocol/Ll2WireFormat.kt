@@ -57,13 +57,17 @@ data class LumenManifest(
         val obj = JSONObject()
         obj.put("transferId", transferId)
         obj.put("name", name)
+        obj.put("fileName", name)
         obj.put("size", size)
+        obj.put("fileSize", size)
         obj.put("mimeType", mimeType)
         obj.put("sha256", sha256)
+        obj.put("sha256Hex", sha256)
         obj.put("chunkSize", chunkSize)
         obj.put("totalChunks", totalChunks)
         obj.put("generationSize", generationSize)
         obj.put("encrypted", encrypted)
+        obj.put("encryptedFlag", encrypted)
         obj.put("saltHex", saltHex)
         obj.put("ivHex", ivHex)
         obj.put("encryptedByteSize", encryptedByteSize)
@@ -74,17 +78,20 @@ data class LumenManifest(
     companion object {
         fun fromJsonString(json: String, fallbackTransferId: Long): LumenManifest {
             val obj = JSONObject(json)
-            val rawSize = obj.getInt("size")
+            val rawSize = if (obj.has("size")) obj.getInt("size") else obj.optInt("fileSize", 0)
+            val resolvedName = obj.optString("name").ifBlank { obj.optString("fileName", "payload.bin") }
+            val resolvedSha = obj.optString("sha256").ifBlank { obj.optString("sha256Hex", "") }
+            val isEnc = obj.optBoolean("encrypted", obj.optBoolean("encryptedFlag", false))
             return LumenManifest(
                 transferId = obj.optLong("transferId", fallbackTransferId),
-                name = obj.getString("name"),
+                name = resolvedName,
                 size = rawSize,
                 mimeType = obj.optString("mimeType", "application/octet-stream"),
-                sha256 = obj.getString("sha256"),
-                chunkSize = obj.getInt("chunkSize"),
-                totalChunks = obj.getInt("totalChunks"),
-                generationSize = obj.getInt("generationSize"),
-                encrypted = obj.optBoolean("encrypted", false),
+                sha256 = resolvedSha,
+                chunkSize = obj.optInt("chunkSize", 128),
+                totalChunks = obj.optInt("totalChunks", 1),
+                generationSize = obj.optInt("generationSize", 32),
+                encrypted = isEnc,
                 saltHex = obj.optString("saltHex", ""),
                 ivHex = obj.optString("ivHex", ""),
                 encryptedByteSize = obj.optInt("encryptedByteSize", rawSize),

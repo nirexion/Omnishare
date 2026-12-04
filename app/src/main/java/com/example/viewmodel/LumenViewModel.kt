@@ -160,6 +160,7 @@ data class LumenUiState(
     val rxSolveFraction: Float = 0f,
     val rxOverheadPercent: Float = 0f,
     val rxMeasuredFps: Float = 0f,
+    val rxThroughputKbps: Float = 0f,
     val rxFpsHistory: List<Float> = listOf(0f),
     val rxLastCrcHex: String = "--------",
     val rxLastDegree: Int = 0,
@@ -315,6 +316,31 @@ class LumenViewModel(
                 _uiState.update {
                     it.copy(
                         statusBannerMessage = "Failed to save file: ${e.message}"
+                    )
+                }
+            }
+        }
+    }
+
+    fun exportHistoryRecordToUri(context: Context, record: TransferRecordEntity, targetUri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val matchingPreset = BuiltInPayloads.presets.firstOrNull { it.fileName == record.fileName }
+                val bytes = matchingPreset?.contentBytes
+                    ?: record.payloadPreviewText.toByteArray(Charsets.UTF_8)
+                context.contentResolver.openOutputStream(targetUri)?.use { out ->
+                    out.write(bytes)
+                    out.flush()
+                }
+                _uiState.update {
+                    it.copy(
+                        statusBannerMessage = "Downloaded ${record.fileName} (${bytes.size} bytes) from Transfer History!"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        statusBannerMessage = "Failed to export history record: ${e.message}"
                     )
                 }
             }
@@ -607,9 +633,9 @@ class LumenViewModel(
     }
 
     fun setTargetFps(fps: Int) {
-        val clamped = fps.coerceIn(60, 120)
+        val clamped = fps.coerceIn(5, 120)
         val gbps = AdaptiveLinkController.computeEffectiveGbps(
-            fps = clamped,
+            fps = clamped.coerceAtLeast(60),
             chunkSize = _uiState.value.chunkSize,
             decodeYieldFraction = (_uiState.value.adaptiveDecodeYieldPercent / 100f).coerceIn(0.7f, 1f),
             channel = _uiState.value.sendChannel
@@ -619,6 +645,12 @@ class LumenViewModel(
                 targetFps = clamped,
                 txEffectiveGbps = gbps
             )
+        }
+    }
+
+    fun setManifestCadence(cadence: Int) {
+        _uiState.update {
+            it.copy(manifestCadence = cadence.coerceIn(5, 12))
         }
     }
 
@@ -1038,6 +1070,7 @@ class LumenViewModel(
                 rxSolveFraction = 0f,
                 rxOverheadPercent = 0f,
                 rxMeasuredFps = 0f,
+                rxThroughputKbps = 0f,
                 rxFpsHistory = listOf(0f),
                 rxLastCrcHex = "--------",
                 rxLastDegree = 0,
@@ -1211,6 +1244,8 @@ class LumenViewModel(
                     windowDuplicateCount++
                 }
                 val crcHex = parsed.crc32.toString(16).uppercase().padStart(8, '0')
+                val solvedBytesNow = session.totalChunksSolved * session.manifest.chunkSize
+                val throughputKbpsNow = ((solvedBytesNow / 1024f) / elapsedSec).coerceAtLeast(0.1f)
 
                 _uiState.update {
                     it.copy(
@@ -1228,6 +1263,7 @@ class LumenViewModel(
                         rxSolveFraction = session.solveFraction,
                         rxOverheadPercent = session.overheadRatioPercent,
                         rxMeasuredFps = fps,
+                        rxThroughputKbps = throughputKbpsNow,
                         rxProcessedFps = fps,
                         rxFpsHistory = (it.rxFpsHistory + fps).takeLast(24),
                         rxLastCrcHex = crcHex,

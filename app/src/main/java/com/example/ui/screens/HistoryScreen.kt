@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -39,16 +42,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.TransferRecordEntity
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.StatusPillBadge
-import com.example.ui.components.TelemetryStatTile
 import com.example.ui.theme.AcousticAmber
 import com.example.ui.theme.EditorialCardTitleStyle
 import com.example.ui.theme.EditorialHeroTitleStyle
@@ -78,6 +84,19 @@ fun HistoryScreen(
     viewModel: LumenViewModel,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    var pendingDownloadRecord by remember { mutableStateOf<TransferRecordEntity?>(null) }
+
+    val downloadFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("*/*")
+    ) { targetUri ->
+        val recordToSave = pendingDownloadRecord
+        if (targetUri != null && recordToSave != null) {
+            viewModel.exportHistoryRecordToUri(context, recordToSave, targetUri)
+        }
+        pendingDownloadRecord = null
+    }
+
     val filteredRecords = remember(records, state.historySearchQuery, state.historyChannelFilter) {
         records.filter { rec ->
             val matchesChannel = state.historyChannelFilter == "ALL" ||
@@ -295,22 +314,37 @@ fun HistoryScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${record.sizeBytes} Bytes • ${record.totalChunks} QR pieces • Verified",
+                                        text = "${record.sizeBytes} Bytes • ${record.totalChunks} chunks • ${record.durationMs}ms • ${if (record.verifiedSha256) "SHA-256 Verified" else "Unverified"}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TelemetryTextSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                IconButton(
-                                    onClick = { viewModel.deleteHistoryRecord(record.id) },
-                                    modifier = Modifier.testTag("delete_history_record_${record.id}")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = "Delete Record",
-                                        tint = TelemetryTextMuted
-                                    )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = {
+                                            pendingDownloadRecord = record
+                                            downloadFileLauncher.launch(record.fileName.ifBlank { "lumen_transfer.bin" })
+                                        },
+                                        modifier = Modifier.testTag("download_history_record_${record.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Download,
+                                            contentDescription = "Download File",
+                                            tint = MatrixEmerald
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { viewModel.deleteHistoryRecord(record.id) },
+                                        modifier = Modifier.testTag("delete_history_record_${record.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "Delete Record",
+                                            tint = TelemetryTextMuted
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -357,10 +391,33 @@ fun HistoryScreen(
                         )
                     }
                     Text(
-                        text = "SHA-256 Checksum:\n${selected.sha256}",
+                        text = "SHA-256 Checksum (${if (selected.verifiedSha256) "Verified" else "Mismatch"} • ${selected.durationMs}ms):\n${selected.sha256}",
                         style = MonoDigestTextStyle,
-                        color = MatrixEmerald
+                        color = if (selected.verifiedSha256) MatrixEmerald else SignalCrimson
                     )
+                    OutlinedButton(
+                        onClick = {
+                            pendingDownloadRecord = selected
+                            downloadFileLauncher.launch(selected.fileName.ifBlank { "lumen_transfer.bin" })
+                        },
+                        border = BorderStroke(1.dp, MatrixEmerald.copy(alpha = 0.7f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("modal_download_record_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Download,
+                            contentDescription = "Download File to Device",
+                            tint = MatrixEmerald,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Download File to Device",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MatrixEmerald
+                        )
+                    }
                 }
             },
             confirmButton = {

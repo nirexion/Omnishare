@@ -1045,6 +1045,36 @@ fun SendModeScreen(
                                     }
                                 }
 
+                                // Periodic Manifest Interleaving Cadence (1 manifest every 5..10 data frames)
+                                Column {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Manifest Interleaving Cadence",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = TelemetryTextSecondary
+                                        )
+                                        Text(
+                                            text = "1 Manifest every ${state.manifestCadence} Data Frames",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = AcousticAmber
+                                        )
+                                    }
+                                    Slider(
+                                        value = state.manifestCadence.toFloat(),
+                                        onValueChange = { viewModel.setManifestCadence(it.toInt()) },
+                                        valueRange = 5f..10f,
+                                        steps = 4,
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = AcousticAmber,
+                                            activeTrackColor = AcousticAmber
+                                        ),
+                                        modifier = Modifier.testTag("manifest_cadence_slider")
+                                    )
+                                }
+
                                 // Feedback Source Chips
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),

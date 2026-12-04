@@ -220,7 +220,7 @@ fun ReceiveModeScreen(
                             }
                         }
 
-                        // Audible 100.0 GB/s Download & Upload Rate Summary Strip
+                        // Audible 100.0 GB/s Download & Upload Rate + Live Throughput (KB/s) Strip
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -232,15 +232,15 @@ fun ReceiveModeScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             TelemetryStatTile(
-                                label = "Audible Upload",
-                                value = "${"%.1f".format(state.audibleUploadGbps)} GB/s",
-                                accentColor = AcousticAmber,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TelemetryStatTile(
                                 label = "Optical QR Rate",
                                 value = "47.0 GB/s",
                                 accentColor = OpticalCyan,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TelemetryStatTile(
+                                label = "Decoded KB/s",
+                                value = "${"%.1f".format(state.rxThroughputKbps)} KB/s",
+                                accentColor = AcousticAmber,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -631,6 +631,15 @@ fun ReceiveModeScreen(
                 )
             }
 
+            // 4b. Live Chunk Peeling Matrix Grid (Visualizing Solved vs Unresolved Chunks in Real Time)
+            item {
+                ChunkPeelingMatrixCanvas(
+                    chunkStates = state.rxChunkStates.ifEmpty {
+                        List(totalChunks) { ChunkSolveState.UNRESOLVED }
+                    }
+                )
+            }
+
             // 5. Collapsible Technical Decoder Lattice, Histogram & Wire Log Drawer
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -807,6 +816,7 @@ private fun OpticalCameraScannerHud(
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
+    var cameraHardwareError by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -823,77 +833,100 @@ private fun OpticalCameraScannerHud(
             .border(1.5.dp, OpticalCyan, RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
-        AndroidView(
-            factory = { ctx ->
-                val previewView = PreviewView(ctx).apply {
-                    implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-                }
-                val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
-                cameraProviderFuture.addListener({
-                    try {
-                        val cameraProvider = cameraProviderFuture.get()
-                        val preview = Preview.Builder().build().also {
-                            it.setSurfaceProvider(previewView.surfaceProvider)
-                        }
-                        val analyzer = ImageAnalysis.Builder()
-                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                            .build()
-                            .also { analysis ->
-                                analysis.setAnalyzer(cameraExecutor) { imageProxy ->
-                                    try {
-                                        val plane = imageProxy.planes.firstOrNull()
-                                        if (plane != null) {
-                                            val buf = plane.buffer
-                                            val bytes = ByteArray(buf.remaining())
-                                            buf.get(bytes)
-                                            onLuminanceFrame(
-                                                bytes,
-                                                imageProxy.width,
-                                                imageProxy.height,
-                                                plane.rowStride
-                                            )
+        if (cameraHardwareError != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Camera Hardware Unavailable",
+                    style = EditorialCardTitleStyle,
+                    color = AcousticAmber
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = cameraHardwareError ?: "Use 'Demo: Receive +10 QR Packets' below or switch to the Virtual Demo Lab tab to test fountain decoding without a physical camera.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TelemetryTextSecondary
+                )
+            }
+        } else {
+            AndroidView(
+                factory = { ctx ->
+                    val previewView = PreviewView(ctx).apply {
+                        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                    }
+                    val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
+                    cameraProviderFuture.addListener({
+                        try {
+                            val cameraProvider = cameraProviderFuture.get()
+                            val preview = Preview.Builder().build().also {
+                                it.setSurfaceProvider(previewView.surfaceProvider)
+                            }
+                            val analyzer = ImageAnalysis.Builder()
+                                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                                .build()
+                                .also { analysis ->
+                                    analysis.setAnalyzer(cameraExecutor) { imageProxy ->
+                                        try {
+                                            val plane = imageProxy.planes.firstOrNull()
+                                            if (plane != null) {
+                                                val buf = plane.buffer
+                                                val bytes = ByteArray(buf.remaining())
+                                                buf.get(bytes)
+                                                onLuminanceFrame(
+                                                    bytes,
+                                                    imageProxy.width,
+                                                    imageProxy.height,
+                                                    plane.rowStride
+                                                )
+                                            }
+                                        } catch (_: Throwable) {
+                                        } finally {
+                                            imageProxy.close()
                                         }
-                                    } catch (_: Throwable) {
-                                    } finally {
-                                        imageProxy.close()
                                     }
                                 }
-                            }
 
-                        cameraProvider.unbindAll()
-                        cameraProvider.bindToLifecycle(
-                            lifecycleOwner,
-                            CameraSelector.DEFAULT_BACK_CAMERA,
-                            preview,
-                            analyzer
-                        )
-                    } catch (_: Throwable) {
-                    }
-                }, ContextCompat.getMainExecutor(ctx))
-                previewView
-            },
-            modifier = Modifier.fillMaxSize()
-        )
-
-        Box(
-            modifier = Modifier
-                .size(144.dp)
-                .border(2.dp, OpticalCyan.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
-        )
-
-        Surface(
-            color = ObsidianVoid.copy(alpha = 0.82f),
-            shape = RoundedCornerShape(6.dp),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp)
-        ) {
-            Text(
-                text = "Center the Sender's QR Code Inside the Frame",
-                style = MaterialTheme.typography.labelSmall,
-                color = OpticalCyan,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            cameraProvider.unbindAll()
+                            cameraProvider.bindToLifecycle(
+                                lifecycleOwner,
+                                CameraSelector.DEFAULT_BACK_CAMERA,
+                                preview,
+                                analyzer
+                            )
+                        } catch (e: Throwable) {
+                            cameraHardwareError = "Rear camera unavailable (${e.localizedMessage ?: "No camera bound"}). Use 'Demo: Receive +10 QR Packets' below or open the Demo Lab tab."
+                        }
+                    }, ContextCompat.getMainExecutor(ctx))
+                    previewView
+                },
+                modifier = Modifier.fillMaxSize()
             )
+
+            Box(
+                modifier = Modifier
+                    .size(144.dp)
+                    .border(2.dp, OpticalCyan.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
+            )
+
+            Surface(
+                color = ObsidianVoid.copy(alpha = 0.82f),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp)
+            ) {
+                Text(
+                    text = "Center the Sender's QR Code Inside the Frame",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = OpticalCyan,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
         }
     }
 }
