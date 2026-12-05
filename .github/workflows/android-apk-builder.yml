@@ -31,6 +31,9 @@ on:
 permissions:
   contents: write
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   build-omnishare-apk:
     name: Build & Package Omnishare APK
@@ -45,6 +48,7 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
+          cache: "gradle"
 
       - name: Set up Android SDK & Accept Licenses
         run: |
@@ -63,19 +67,9 @@ jobs:
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
 
           yes | "$SDKMANAGER_BIN" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER_BIN" --install "platform-tools" "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0"
-
-      - name: Ensure Gradle Wrapper Permissions
-        run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-          fi
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: wrapper
-          validate-wrappers: false
+          "$SDKMANAGER_BIN" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
+          "$SDKMANAGER_BIN" --install "platforms;android-36.1" || "$SDKMANAGER_BIN" --install --channel=3 "platforms;android-36.1" || true
+          yes | "$SDKMANAGER_BIN" --licenses > /dev/null 2>&1 || true
 
       - name: Prepare Environment & Keystores for Debug and Release Signing
         env:
@@ -83,6 +77,13 @@ jobs:
           SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+          fi
+
+          # Ensure zero google-services.json dependency
+          rm -f app/google-services.json app/src/main/res/values/firebase_applet_config.xml
+
           # 1. Ensure .env file exists for Secrets Gradle Plugin
           if [ ! -f ".env" ]; then
             if [ -f ".env.example" ]; then

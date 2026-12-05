@@ -33,8 +33,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Science
@@ -60,13 +58,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,17 +74,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.components.LiquidGlassBackdrop
 import com.example.ui.components.StatusPillBadge
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.ProtocolLabScreen
 import com.example.ui.screens.ReceiveModeScreen
 import com.example.ui.screens.SendModeScreen
-import com.example.ui.screens.signOut
 import com.example.ui.theme.AcousticAmber
 import com.example.ui.theme.EditorialBrandTitleStyle
 import com.example.ui.theme.EditorialCardTitleStyle
@@ -111,8 +102,6 @@ import com.example.ui.theme.TelemetryTextPrimary
 import com.example.ui.theme.TelemetryTextSecondary
 import com.example.viewmodel.LumenTab
 import com.example.viewmodel.LumenViewModel
-import com.google.firebase.auth.FirebaseAuth
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -121,93 +110,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             LumenLinkTheme {
                 val context = LocalContext.current
-                val credentialManager = remember { CredentialManager.create(context) }
-                val coroutineScope = rememberCoroutineScope()
-                var currentUser by remember {
-                    mutableStateOf(
-                        try {
-                            FirebaseAuth.getInstance().currentUser
-                        } catch (_: Throwable) {
-                            null
-                        }
-                    )
+                val viewModel: LumenViewModel = viewModel(
+                    factory = LumenViewModel.provideFactory(context)
+                )
+                // Handle any file or text shared into Omnishare via Android OS Share Sheet (ACTION_SEND)
+                LaunchedEffect(intent) {
+                    viewModel.handleIncomingShareIntent(context, intent)
                 }
-
-                DisposableEffect(Unit) {
-                    val auth = try {
-                        FirebaseAuth.getInstance()
-                    } catch (_: Throwable) {
-                        null
-                    }
-                    val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-                        currentUser = firebaseAuth.currentUser
-                    }
-                    auth?.addAuthStateListener(listener)
-                    onDispose {
-                        auth?.removeAuthStateListener(listener)
-                    }
-                }
-
-                var showOptionalCloudSignInModal by rememberSaveable { mutableStateOf(false) }
-                val uid = currentUser?.uid
-                val vmKey = uid ?: "airgapped_local_mode"
-
-                key(vmKey) {
-                    val viewModel: LumenViewModel = viewModel(
-                        key = vmKey,
-                        factory = LumenViewModel.provideFactory(context, uid)
-                    )
-                    // Handle any file or text shared into Omnishare via Android OS Share Sheet (ACTION_SEND)
-                    LaunchedEffect(intent, vmKey) {
-                        viewModel.handleIncomingShareIntent(context, intent)
-                    }
-                    LumenLinkAppShell(
-                        viewModel = viewModel,
-                        isCloudSignedIn = currentUser != null,
-                        onOpenCloudSyncSignIn = { showOptionalCloudSignInModal = true },
-                        onSignOut = {
-                            coroutineScope.launch {
-                                signOut(context, credentialManager)
-                            }
-                        }
-                    )
-                }
-
-                if (showOptionalCloudSignInModal && currentUser == null) {
-                    AlertDialog(
-                        onDismissRequest = { showOptionalCloudSignInModal = false },
-                        containerColor = ObsidianCard,
-                        title = {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Optional Cloud Ledger Sync",
-                                    style = EditorialHeroTitleStyle,
-                                    color = OpticalCyan
-                                )
-                                IconButton(
-                                    onClick = { showOptionalCloudSignInModal = false },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "Close",
-                                        tint = TelemetryTextSecondary
-                                    )
-                                }
-                            }
-                        },
-                        text = {
-                            Box(modifier = Modifier.height(460.dp)) {
-                                AuthScreen()
-                            }
-                        },
-                        confirmButton = {}
-                    )
-                }
+                LumenLinkAppShell(viewModel = viewModel)
             }
         }
     }
@@ -215,10 +125,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun LumenLinkAppShell(
-    viewModel: LumenViewModel,
-    isCloudSignedIn: Boolean = false,
-    onOpenCloudSyncSignIn: () -> Unit = {},
-    onSignOut: () -> Unit = {}
+    viewModel: LumenViewModel
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val historyRecords by viewModel.historyRecords.collectAsStateWithLifecycle()
@@ -243,11 +150,8 @@ fun LumenLinkAppShell(
                         effectiveGbps = state.txEffectiveGbps,
                         rxSolvePercent = (state.rxSolveFraction * 100f).toInt(),
                         statusBannerMessage = state.statusBannerMessage,
-                        isCloudSignedIn = isCloudSignedIn,
                         onSelectTab = { viewModel.selectTab(it) },
                         onOpenHelp = { showHowItWorksDialog = true },
-                        onOpenCloudSyncSignIn = onOpenCloudSyncSignIn,
-                        onSignOut = onSignOut,
                         onDismissBanner = { viewModel.dismissStatusBanner() }
                     )
                 },
@@ -436,11 +340,8 @@ private fun LumenTopTelemetryBar(
     effectiveGbps: Float,
     rxSolvePercent: Int,
     statusBannerMessage: String?,
-    isCloudSignedIn: Boolean,
     onSelectTab: (LumenTab) -> Unit,
     onOpenHelp: () -> Unit,
-    onOpenCloudSyncSignIn: () -> Unit,
-    onSignOut: () -> Unit,
     onDismissBanner: () -> Unit
 ) {
     val glassHeaderBrush = Brush.verticalGradient(
@@ -515,35 +416,6 @@ private fun LumenTopTelemetryBar(
                         tint = OpticalCyan,
                         modifier = Modifier.size(20.dp)
                     )
-                }
-                if (isCloudSignedIn) {
-                    IconButton(
-                        onClick = onSignOut,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .testTag("sign_out_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CloudDone,
-                            contentDescription = "Cloud Sync Active (Tap to Sign Out)",
-                            tint = MatrixEmerald,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                } else {
-                    IconButton(
-                        onClick = onOpenCloudSyncSignIn,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .testTag("optional_cloud_sync_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CloudOff,
-                            contentDescription = "Air-Gapped Local Mode (Tap for Optional Cloud Sync)",
-                            tint = TelemetryTextMuted,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
                 }
             }
         }

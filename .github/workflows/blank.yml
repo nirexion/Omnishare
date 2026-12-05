@@ -10,6 +10,9 @@ on:
 permissions:
   contents: write
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   build:
     name: Build & Upload Omnishare APK
@@ -24,6 +27,7 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
+          cache: "gradle"
 
       - name: Set up Android SDK & Accept Licenses
         run: |
@@ -42,22 +46,19 @@ jobs:
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
 
           yes | "$SDKMANAGER_BIN" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER_BIN" --install "platform-tools" "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0"
+          "$SDKMANAGER_BIN" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
+          "$SDKMANAGER_BIN" --install "platforms;android-36.1" || "$SDKMANAGER_BIN" --install --channel=3 "platforms;android-36.1" || true
+          yes | "$SDKMANAGER_BIN" --licenses > /dev/null 2>&1 || true
 
-      - name: Ensure Gradle Wrapper Executable
+      - name: Prepare Keystores & Clean Environment
         run: |
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
           fi
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: wrapper
-          validate-wrappers: false
+          # Ensure zero google-services.json dependency
+          rm -f app/google-services.json app/src/main/res/values/firebase_applet_config.xml
 
-      - name: Prepare Keystores & Environment
-        run: |
           if [ ! -f ".env" ]; then
             if [ -f ".env.example" ]; then
               cp .env.example .env
@@ -102,7 +103,11 @@ jobs:
 
       - name: Assemble Debug & Signed Release APKs
         run: |
-          ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon --no-configuration-cache --stacktrace
+          GRADLE_CMD="./gradlew"
+          if [ ! -x "$GRADLE_CMD" ]; then
+            GRADLE_CMD="gradle"
+          fi
+          $GRADLE_CMD :app:assembleDebug :app:assembleRelease --no-daemon --no-configuration-cache --stacktrace
 
       - name: Collect APKs
         run: |
